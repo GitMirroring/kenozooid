@@ -52,6 +52,7 @@ ola:
 - ostc-dump-64.uddf
 - ostc-dump-65.uddf
 - ostc-dump-66.uddf
+- ostc-dump-67.uddf (intersects with above, last dive 2017-05-10)
 
 f:
 - ostc-dump-52.uddf (first dive: simulation)
