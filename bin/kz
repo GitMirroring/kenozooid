@@ -52,6 +52,7 @@ if args.verbose:
 # todo: support dynamic import of third party drivers
 from kenozooid.driver import DeviceError
 import kenozooid.driver.dummy
+import kenozooid.driver.hwos
 import kenozooid.driver.ostc
 import kenozooid.driver.su
 
