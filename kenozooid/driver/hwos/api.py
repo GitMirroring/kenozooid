@@ -27,23 +27,10 @@ import logging
 
 import kenozooid.component as kc
 from kenozooid.driver import DeviceDriver, DataParser, DeviceError
-from .parser import raw_data
+from . import parser
 from .raw import read_data
 
 logger = logging.getLogger(__name__)
-
-MODEL = {
-    0x0a: 'OSTC 3',
-    0x1a: 'OSTC 3+',
-    0x13: 'OSTC 3+',
-    0x05: 'OSTC cR ',
-    0x07: 'OSTC cR ',
-    0x12: 'OSTC Sport',
-    0x13: 'OSTC Sport',
-    0x11: 'OSTC 2 ',
-    0x13: 'OSTC 2 ',
-    0x1B: 'OSTC 2 ',
-}
 
 @kc.inject(DeviceDriver, id='hwos', name='hwOS Driver', models=('OSTC 2',))
 class HWOSDriver:
@@ -107,12 +94,9 @@ class HWOSDataParser(object):
         return data
 
     def version(self, data):
-        data = raw_data(data)
-        ver1, ver2 = data.version[2:4]
-        dsc = data.features[1]
-        model = MODEL.get(dsc, 'OSTC hwOS')
-        logger.debug('descriptor 0x{:x} -> model {}'.format(dsc, model))
-        return '{} {}.{:02}'.format(model, ver1, ver2)
+        data = parser.raw_data(data)
+        model, major, minor = parser.model_version(data)
+        return '{} {}.{:02}'.format(model, major, minor)
 
     def dives(self, dump):
         """

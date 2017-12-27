@@ -33,6 +33,20 @@ COMMANDS = (
     (b'\x61', 65536),  # dive headers
 )
 
+# page 9 of hwOS interface documentation
+MODEL = {
+    0x0a: 'OSTC 3',
+    0x1a: 'OSTC 3+',
+    0x05: 'OSTC cR',
+    0x07: 'OSTC cR',
+    0x12: 'OSTC Sport',
+    0x11: 'OSTC 2',
+    0x13: 'OSTC 2',
+    0x1b: 'OSTC 2',
+    # 0x13: 'OSTC 3+',
+    # 0x13: 'OSTC Sport',
+}
+
 RawData = namedtuple('Data', ['version', 'features', 'headers'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
@@ -47,5 +61,20 @@ def raw_data(data):
     result = RawData(*items)
     assert all(len(item) == n for n, item in zip(cmd_len, result))
     return result
+
+def model_version(data):
+    """
+    Get model and version information about a hwOS family OSTC dive
+    computer.
+
+    :param data: Raw data fetched from a hwOS family OSTC dive computer.
+
+    .. seealso:: `RawData`
+    """
+    major, minor = data.version[2:4]
+    dsc = data.features[1]
+    model = MODEL.get(dsc, 'OSTC hwOS')
+    logger.debug('descriptor 0x{:x} -> model {}'.format(dsc, model))
+    return model, major, minor
 
 # vim: sw=4:et:ai
