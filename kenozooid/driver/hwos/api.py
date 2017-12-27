@@ -110,7 +110,7 @@ class HWOSDriver:
         logger.debug('connected hwos based ostc {}'.format(port))
         yield drv
 
-@kc.inject(DataParser, id='hwos', data=('gas',))
+@kc.inject(DataParser, id='hwos', data=[])  # data=('gas',))
 class HWOSDataParser(object):
     """
     Dive data parser for hwOS dive computer.
@@ -135,10 +135,10 @@ class HWOSDataParser(object):
         model, major, minor = parser.model_version(data)
         return '{} {}.{:02}'.format(model, major, minor)
 
-    def dives(self, dump):
+    def dives(self, data):
         """
         Convert dive data into UDDF format.
         """
-        return []
+        return parser.parse_dives(data)
 
 # vim: sw=4:et:ai

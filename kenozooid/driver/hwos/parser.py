@@ -23,9 +23,13 @@ Data parser for hwOS family OSTC dive computers driver.
 
 import logging
 import struct
+from datetime import datetime
 from itertools import accumulate
 from collections import namedtuple
 from cytoolz import itertoolz as itz
+
+import kenozooid.data as kd
+import kenozooid.units as ku
 
 logger = logging.getLogger(__name__)
 
@@ -49,18 +53,26 @@ MODEL = {
     # 0x13: 'OSTC Sport',
 }
 
+# note: gauge -> opencircuit
+DIVE_MODES = 'opencircuit', 'closedcircuit', 'opencircuit', 'apnoe'
+
 RawData = namedtuple('Data', ['version', 'features', 'headers', 'profiles'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
 """
 
-Header = namedtuple('DiveHeader', ['start', 'size', 'datetime', 'end'])
+Header = namedtuple(
+    'Header',
+    ['size', 'datetime', 'depth', 'duration', 'temp', 'avg_depth', 'mode'],
+)
+
 
 to_int = lambda value: sum(v << (s << 3) for v, s in zip(value, range(len(value))))
-to_timestamp = lambda value: datetime(value[0] + 2000, *value[1:])
+to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
 to_self = lambda value: value
 to_depth = lambda v: v * 9.80665 / 1000
-to_duration = lambda v: (to_int(v[:2]) * 60 + int(v[2])) / 60
+to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
+to_temp = lambda v: v / 10
 
 def raw_data(data):
     cmd_len = [n for _, n in COMMANDS]
@@ -68,6 +80,21 @@ def raw_data(data):
     result = RawData(*items)
     assert all(len(item) == n for n, item in zip(cmd_len, result))
     return result
+
+def parse_dives(data):
+    data = raw_data(data.data)
+    headers = dive_headers_data(data.headers)
+    headers = (parse_header(v) for v in headers)
+    yield from (
+        kd.Dive(
+            datetime=h.datetime,
+            depth=h.depth,
+            duration=h.duration,
+            temp=ku.C2K(h.temp),
+            avg_depth=h.avg_depth,
+            mode=DIVE_MODES[h.mode],
+        ) for h in headers
+    )
 
 def model_version(data):
     """
@@ -84,21 +111,21 @@ def model_version(data):
     logger.debug('descriptor 0x{:x} -> model {}'.format(dsc, model))
     return model, major, minor
 
-def parse_header(item):
+def parse_header(data):
     """
     Parse dive header data read from hwOS OSTC dive computer.
     """
-    header_parsers = (to_self, to_int, to_timestamp, to_self)
-    fmt = '<H7x3s5s237xH'
-    assert struct.calcsize(fmt) == 256
-    item = struct.unpack(fmt, item)
-
-    values = zip(header_parsers, item)
-    values = (p(v) for p, v in values)
-    header = Header._make(values)
-    assert header.start == 0xfafa and header.end == 0xfbfb
-
-    return header
+    parsers = (
+        to_self,  # start marker
+        to_int, to_timestamp, to_depth, to_duration, to_temp,
+        # average depth, dive mode
+        to_depth, to_self,
+        to_self  # end marker
+    )
+    # 5s - datetime, B - dive mode
+    fmt = '<H 7x 3s 5s H 3s h 49x H 7x B 171x H'
+    fields = header_fields(parsers, fmt, data)
+    return Header._make(fields)
 
 def dive_profile_size(data):
     """
