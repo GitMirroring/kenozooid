@@ -25,6 +25,7 @@ from datetime import datetime
 from functools import partial
 import lxml.etree as et
 import logging
+import re
 
 import kenozooid.component as kc
 import kenozooid.data as kd
@@ -32,6 +33,8 @@ import kenozooid.flow as kf
 import kenozooid.uddf as ku
 
 log = logging.getLogger('kenozooid.dc')
+
+RE_VERSION = re.compile(r' \d+\.\d+$')
 
 def backup(drv_name, port, fout):
     """
@@ -94,7 +97,8 @@ def extract_dives(fin, fout):
     log.debug('dive computer dump data found: ' \
             '{0.dc_id}, {0.dc_model}, {0.datetime}'.format(dump))
 
-    drv = _mem_dump(dump.dc_model)
+    model = RE_VERSION.sub('', dump.dc_model)
+    drv = _mem_dump(model)
     _save_dives(drv, dump.datetime, dump.data, fout)
 
 

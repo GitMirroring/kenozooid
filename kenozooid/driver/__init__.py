@@ -183,7 +183,7 @@ def find_driver(iface, query, port=None):
         p = kc.params(cls)
         id = p['id']
         models = p['models']
-        if id == query or any(query.startswith(m) for m in models):
+        if id == query or any(query == m for m in models):
             found = True
             log.debug('found device driver for query: {0}'.format(query))
             break
