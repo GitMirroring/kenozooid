@@ -49,7 +49,7 @@ MODEL = {
     # 0x13: 'OSTC Sport',
 }
 
-RawData = namedtuple('Data', ['version', 'features', 'headers'])
+RawData = namedtuple('Data', ['version', 'features', 'headers', 'profiles'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
 """
@@ -64,10 +64,7 @@ to_duration = lambda v: (to_int(v[:2]) * 60 + int(v[2])) / 60
 
 def raw_data(data):
     cmd_len = [n for _, n in COMMANDS]
-    item_range = list(accumulate([0] + cmd_len))
-    item_range = zip(item_range[:-1], item_range[1:])
-
-    items = (data[j:k] for j, k in item_range)
+    items = partition(data, *accumulate(cmd_len))
     result = RawData(*items)
     assert all(len(item) == n for n, item in zip(cmd_len, result))
     return result
@@ -146,5 +143,18 @@ def header_fields(parsers, fmt, data):
     assert start == 0xfafa and end == 0xfbfb, '0x{:x} 0x{:x}'.format(start, end)
 
     return fields
+
+def partition(data, *idx):
+    """
+    Partition the data using indexes.
+
+    Indexes are non-inclusive.
+
+    :param data: Data to partition.
+    :param idx: Indexes used to partition the data.
+    """
+    item_range = (0,) + idx + (None,)
+    item_range = zip(item_range[:-1], item_range[1:])
+    yield from (data[j:k] for j, k in item_range)
 
 # vim: sw=4:et:ai

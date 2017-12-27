@@ -27,7 +27,7 @@ def test_model_version():
     """
     Test getting model and version.
     """
-    data = parser.RawData(b'\x00\x01\x0a\x23', b'\x00\x1b', b'')
+    data = parser.RawData(b'\x00\x01\x0a\x23', b'\x00\x1b', b'', b'')
     model, major, minor = parser.model_version(data)
     assert 'OSTC 2' == model
     assert 10 == major
@@ -72,5 +72,18 @@ def test_header_fields():
     assert len(data) == 2
     assert 0x0201 == data[0]
     assert 0x03 == data[1]
+
+def test_partition():
+    """
+    Test partitioning data using indexes.
+    """
+    data = list(range(10))
+    print(data)
+    v1, v2, v3, v4 = parser.partition(data, 3, 7, 8)
+
+    assert [0, 1, 2] == v1
+    assert [3, 4, 5, 6] == v2
+    assert [7] == v3
+    assert [8, 9] == v4
 
 # vim: sw=4:et:ai
