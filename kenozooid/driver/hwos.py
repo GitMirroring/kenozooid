@@ -18,26 +18,19 @@
 #
 
 """
-Driver for HWOS family divecomputers.
+Driver for hwOS family divecomputers.
 
 OSTC dive computer specification and documentation of communication
 protocol can be found at address
 
     http://www.heinrichsweikamp.net/
 
-
-version and identity: 0x69, 66
-hwd and features: 0x60, 7
-headers: 0x61, 256 ** 2
-dive profiles:
 """
 
 import asyncio
 import btzen
 import logging
 from operator import attrgetter
-
-log = logging.getLogger(__name__)
 
 import kenozooid.uddf as ku
 import kenozooid.component as kc
@@ -60,10 +53,10 @@ MODEL = {
     0x1B: 'OSTC 2 ',
 }
 
-@kc.inject(DeviceDriver, id='hwos', name='HWOS Driver', models=('OSTC 2',))
+@kc.inject(DeviceDriver, id='hwos', name='hwOS Driver', models=('OSTC 2',))
 class HWOSDriver:
     """
-    HWOS family dive computer driver.
+    Driver for hwOS family dive computers.
     """
     def __init__(self, port):
         self._device = btzen.Serial(port)
@@ -92,21 +85,32 @@ class HWOSDriver:
     @staticmethod
     def scan(port=None):
         """
-        Look for OSTC dive computer connected to one of USB ports.
+        Look for hwOS based dive computer connected via Bluetooth.
+
+        NOTE: Just connects to a dive computer using given MAC address.
+
+        :param port: Bluetooth MAC address of a dive computer.
         """
         drv = HWOSDriver(port)
-        log.debug('connected hwos based ostc {}'.format(port))
+        logger.debug('connected hwos based ostc {}'.format(port))
         yield drv
 
 
 @kc.inject(DataParser, id='hwos', data=('gas',))
 class HWOSDataParser(object):
     """
-    HWOS dive computer data parser.
+    Parser for hwOS dive computer data parser.
+
+    The data format is
+
+    - version and identity, command 0x69, 64 bytes
+    - hardware and features, command 0x60, 5 bytes
+    - dive headers, comman 0x61, 65536 bytes
+    - dive profiles, command 0x66, variable size depends on dive headers
     """
     def dump(self):
         """
-        Download OSTC status and all dive profiles.
+        Download hwOS based dive computer raw data.
         """
         loop = asyncio.get_event_loop()
         data = loop.run_until_complete(_dump(self.driver))
@@ -126,17 +130,21 @@ class HWOSDataParser(object):
         return []
 
 async def _dump(drv):
+    """
+    Fetch raw data from hwOS based dive computer.
+
+    .. seealso:: `HWOSDataParser.dump`
+    """
     commands = (
         (b'\x69', 64),
         (b'\x60', 5),
+        (b'\x61', 65536),
     )
     await drv.connect()
     try:
         await drv.start()
-
-        data = b''.join(
-            [await drv.read_data(b, n) for b, n in commands])
-        return data
+        data = [await drv.read_data(b, n) for b, n in commands]
+        return b''.join(data)
     finally:
         await drv.close()
 
