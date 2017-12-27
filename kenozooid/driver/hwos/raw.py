@@ -18,7 +18,7 @@
 #
 
 """
-
+Raw data reader for hwOS OSTC dive computer.
 """
 
 import logging
