@@ -156,9 +156,11 @@ def _save_dives(drv, time, data, fout):
             save = kf.sink(partial(ku.save, fout=fout))
             m = kf.concat(2, partial(cat_gd, equipment=eq, dump=dump), save)
             kf.send(
-                kf.pipe(drv.dives(bdata),
+                kf.pipe(
+                    drv.dives(bdata),
                     kd.sort_dives,
-                    kd.uniq_dives),
+                    kd.uniq_dives
+                ),
                 kf.split(
                     extract_gases(uniq_gases(kf.buffer(f_g, m))),
                     create_dives(kf.buffer(f_d, m), equipment=(dc_id,))
