@@ -30,7 +30,9 @@ protocol can be found at address
 import asyncio
 import btzen
 import logging
-from operator import attrgetter
+from itertools import accumulate
+from operator import attrgetter, add
+from collections import namedtuple
 
 import kenozooid.uddf as ku
 import kenozooid.component as kc
@@ -39,6 +41,12 @@ from kenozooid.units import C2K, B2Pa
 import kenozooid.data as kd
 
 logger = logging.getLogger(__name__)
+
+COMMANDS = (
+    (b'\x69', 64),
+    (b'\x60', 5),
+    (b'\x61', 65536),
+)
 
 MODEL = {
     0x0a: 'OSTC 3',
@@ -117,8 +125,9 @@ class HWOSDataParser(object):
         return data
 
     def version(self, data):
-        ver1, ver2 = data[2:4]
-        dsc = data[-4]
+        data = parse(data)
+        ver1, ver2 = data.version[2:4]
+        dsc = data.features[1]
         model = MODEL.get(dsc, 'OSTC hwOS')
         logger.debug('descriptor 0x{:x} -> model {}'.format(dsc, model))
         return '{} {}.{:02}'.format(model, ver1, ver2)
@@ -129,21 +138,26 @@ class HWOSDataParser(object):
         """
         return []
 
+def parse(data):
+    Data = namedtuple('Data', ['version', 'features', 'headers'])
+    cmd_len = [n for _, n in COMMANDS]
+    item_len = list(accumulate([0] + cmd_len))
+    item_len = zip(item_len[:-1], item_len[1:])
+
+    result = Data(*(data[j:k] for j, k in item_len))
+    assert all(len(item) == n for n, item in zip(cmd_len, result))
+    return result
+
 async def _dump(drv):
     """
     Fetch raw data from hwOS based dive computer.
 
     .. seealso:: `HWOSDataParser.dump`
     """
-    commands = (
-        (b'\x69', 64),
-        (b'\x60', 5),
-        (b'\x61', 65536),
-    )
     await drv.connect()
     try:
         await drv.start()
-        data = [await drv.read_data(b, n) for b, n in commands]
+        data = [await drv.read_data(b, n) for b, n in COMMANDS]
         return b''.join(data)
     finally:
         await drv.close()
