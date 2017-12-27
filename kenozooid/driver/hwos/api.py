@@ -18,35 +18,19 @@
 #
 
 """
-Driver for hwOS family divecomputers.
-
-OSTC dive computer specification and documentation of communication
-protocol can be found at address
-
-    http://www.heinrichsweikamp.net/
-
+Implementation of Kenozooid driver API for hwOS family dive computers.
 """
 
 import asyncio
 import btzen
 import logging
-from itertools import accumulate
-from operator import attrgetter, add
-from collections import namedtuple
 
-import kenozooid.uddf as ku
 import kenozooid.component as kc
-from kenozooid.driver import DeviceDriver, Simulator, DataParser, DeviceError
-from kenozooid.units import C2K, B2Pa
-import kenozooid.data as kd
+from kenozooid.driver import DeviceDriver, DataParser, DeviceError
+from .parser import raw_data
+from .raw import read_data
 
 logger = logging.getLogger(__name__)
-
-COMMANDS = (
-    (b'\x69', 64),
-    (b'\x60', 5),
-    (b'\x61', 65536),
-)
 
 MODEL = {
     0x0a: 'OSTC 3',
@@ -64,11 +48,10 @@ MODEL = {
 @kc.inject(DeviceDriver, id='hwos', name='hwOS Driver', models=('OSTC 2',))
 class HWOSDriver:
     """
-    Driver for hwOS family dive computers.
+    Driver for hwOS family OSTC dive computers.
     """
     def __init__(self, port):
         self._device = btzen.Serial(port)
-        self._loop = asyncio.get_event_loop()
 
     async def connect(self):
         await self._device.connect()
@@ -103,11 +86,10 @@ class HWOSDriver:
         logger.debug('connected hwos based ostc {}'.format(port))
         yield drv
 
-
 @kc.inject(DataParser, id='hwos', data=('gas',))
 class HWOSDataParser(object):
     """
-    Parser for hwOS dive computer data parser.
+    Dive data parser for hwOS dive computer.
 
     The data format is
 
@@ -121,11 +103,11 @@ class HWOSDataParser(object):
         Download hwOS based dive computer raw data.
         """
         loop = asyncio.get_event_loop()
-        data = loop.run_until_complete(_dump(self.driver))
+        data = loop.run_until_complete(read_data(self.driver))
         return data
 
     def version(self, data):
-        data = parse(data)
+        data = raw_data(data)
         ver1, ver2 = data.version[2:4]
         dsc = data.features[1]
         model = MODEL.get(dsc, 'OSTC hwOS')
@@ -137,29 +119,5 @@ class HWOSDataParser(object):
         Convert dive data into UDDF format.
         """
         return []
-
-def parse(data):
-    Data = namedtuple('Data', ['version', 'features', 'headers'])
-    cmd_len = [n for _, n in COMMANDS]
-    item_range = list(accumulate([0] + cmd_len))
-    item_range = zip(item_range[:-1], item_range[1:])
-
-    result = Data(*(data[j:k] for j, k in item_range))
-    assert all(len(item) == n for n, item in zip(cmd_len, result))
-    return result
-
-async def _dump(drv):
-    """
-    Fetch raw data from hwOS based dive computer.
-
-    .. seealso:: `HWOSDataParser.dump`
-    """
-    await drv.connect()
-    try:
-        await drv.start()
-        data = [await drv.read_data(b, n) for b, n in COMMANDS]
-        return b''.join(data)
-    finally:
-        await drv.close()
 
 # vim: sw=4:et:ai
