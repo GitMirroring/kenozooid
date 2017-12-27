@@ -21,16 +21,42 @@
 Unit tests for parser of driver for hwOS family of OSTC dive computers.
 """
 
-from kenozooid.driver.hwos.parser import RawData, model_version
+from kenozooid.driver.hwos import parser
 
 def test_model_version():
     """
     Test getting model and version.
     """
-    data = RawData(b'\x00\x01\x0a\x23', b'\x00\x1b', b'')
-    model, major, minor =  model_version(data)
+    data = parser.RawData(b'\x00\x01\x0a\x23', b'\x00\x1b', b'')
+    model, major, minor = parser.model_version(data)
     assert 'OSTC 2' == model
     assert 10 == major
     assert 35 == minor
+
+def test_dive_profile_size():
+    """
+    Test extracting dive profile size data from raw header data.
+    """
+    data = b'\xfa\xfa' + 7 * b'\x00' \
+        + b'\x23\x01\x00' \
+        + 242 * b'\x00' + b'\xfb\xfb'
+    assert len(data) == 256  # pre-condition
+
+    size = parser.dive_profile_size(data)
+    assert 0x123 == size
+
+def test_dive_headers_data():
+    """
+    Test getting a collection of raw header data from all header raw data.
+    """
+    create = lambda v: b'\x00' * 8 + v + 247 * b'\x00'
+    data = [create(b'\x23') for i in range(4)]
+    data.extend(create(b'\xff') for i in range(256 - 8))
+    data.extend(create(b'\x23') for i in range(4))
+    data = b''.join(data)
+
+    headers = parser.dive_headers_data(data)
+    headers = list(headers)
+    assert len(headers) == 8
 
 # vim: sw=4:et:ai

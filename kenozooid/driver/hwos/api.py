@@ -49,16 +49,51 @@ class HWOSDriver:
         assert value == b'\xbb\x4d'
 
     async def read_data(self, cmd, n):
+        assert len(cmd) == 1
+
         await self._device.write(cmd)
 
-        # read echo, read data, read 0x4d
-        value = await self._device.read(n + 2)
-        return value[1:-1]
+        # read: echo, data, 0x4d marker
+        data = await self._device.read(n + 2)
+
+        # verify eho and 0x4d marker
+        assert data[:1] == cmd and data[-1:] == b'\x4d', \
+            '0x{:x}..0x{:x}'.format(data[0], data[-1])
+
+        return data[1:-1]
+
+    async def read_data_params(self, cmd, params, n):
+        """
+        Read data from hwOS OSTC dive computer.
+
+        A command parameters can be set. Parameters are sent before data is
+        read.
+
+        The implementation allows to follow hwOS OSTC dive computer
+        protocol stricly. For example for `0x66` command, get echo byte
+        first then send the dive number. If the protocol is not followed,
+        then occasionally transfer will hang.
+        """
+        assert len(cmd) == 1
+
+        dev = self._device
+
+        # write command and read echo
+        await dev.write(cmd)
+        value = await dev.read(1)
+        assert value == cmd
+
+        if params:
+            await dev.write(params)
+
+        # read: echo and 0x4d marker
+        data = await dev.read(n + 1)
+        assert data[-1:] == b'\x4d'
+        return data[:-1]
 
     async def close(self):
         await self._device.write(b'\xff')
         self._device.close()
-        
 
     @staticmethod
     def scan(port=None):

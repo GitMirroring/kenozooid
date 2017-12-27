@@ -21,15 +21,11 @@
 Raw data reader for hwOS OSTC dive computer.
 """
 
+from .parser import COMMANDS, dive_headers_data, dive_profile_size, to_int
+
 import logging
 
 logger = logging.getLogger(__name__)
-
-COMMANDS = (
-    (b'\x69', 64),
-    (b'\x60', 5),
-    (b'\x61', 65536),
-)
 
 async def read_data(drv):
     """
@@ -43,8 +39,50 @@ async def read_data(drv):
     try:
         await drv.start()
         data = [await drv.read_data(b, n) for b, n in COMMANDS]
+        assert len(data) == 3
+
+        headers = data[2]
+        assert len(headers) == 65536, [len(v) for v in data]
+
+        profiles = await dive_profiles(drv, headers)
+        data.extend(profiles)
+
         return b''.join(data)
     finally:
         await drv.close()
+
+async def dive_profiles(drv, headers):
+    """
+    Read raw data of all dive profiles.
+
+    :param drv: hwOS OSTC dive computer driver.
+    :param headers: Dive headers raw data.
+    """
+    headers = dive_headers_data(headers)
+    sizes = (dive_profile_size(v) for v in headers)
+    return [await dive_profile(drv, k, n) for k, n in enumerate(sizes)]
+
+async def dive_profile(drv, k, n):
+    """
+    Read dive profile raw data of a single dive.
+
+    :param drv: hwOS OSTC dive computer driver.
+    :param k: Dive number.
+    :param n: Size of dive profile data to be read.
+    """
+    # dive profile data includes header data, so add 256
+    size = n + 256 - 3
+    dive_no = bytes([k])
+    data = await drv.read_data_params(b'\x66', dive_no, size)
+
+    head = data[:256]
+    profile = data[256:]
+
+    assert head[:2] == b'\xfa\xfa', head[:2]
+    assert head[-2:] == b'\xfb\xfb', head[-2:]
+    assert n == to_int(profile[:3])
+    assert profile[-2:] == b'\xfd\xfd', profile[-2:]
+
+    return profile
 
 # vim: sw=4:et:ai

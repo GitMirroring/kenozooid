@@ -22,8 +22,10 @@ Data parser for hwOS family OSTC dive computers driver.
 """
 
 import logging
+import struct
 from itertools import accumulate
 from collections import namedtuple
+from cytoolz import itertoolz as itz
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,14 @@ RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
 """
 
+Header = namedtuple('DiveHeader', ['start', 'size', 'datetime', 'end'])
+
+to_int = lambda value: sum(v << (s << 3) for v, s in zip(value, range(len(value))))
+to_timestamp = lambda value: datetime(value[0] + 2000, *value[1:])
+to_self = lambda value: value
+to_depth = lambda v: v * 9.80665 / 1000
+to_duration = lambda v: (to_int(v[:2]) * 60 + int(v[2])) / 60
+
 def raw_data(data):
     cmd_len = [n for _, n in COMMANDS]
     item_range = list(accumulate([0] + cmd_len))
@@ -76,5 +86,54 @@ def model_version(data):
     model = MODEL.get(dsc, 'OSTC hwOS')
     logger.debug('descriptor 0x{:x} -> model {}'.format(dsc, model))
     return model, major, minor
+
+def parse_header(item):
+    """
+    Parse dive header data read from hwOS OSTC dive computer.
+    """
+    header_parsers = (to_self, to_int, to_timestamp, to_self)
+    fmt = '<H7x3s5s237xH'
+    assert struct.calcsize(fmt) == 256
+    item = struct.unpack(fmt, item)
+
+    values = zip(header_parsers, item)
+    values = (p(v) for p, v in values)
+    header = Header._make(values)
+    assert header.start == 0xfafa and header.end == 0xfbfb
+
+    return header
+
+def dive_profile_size(data):
+    """
+    Extract dive profile size from dive header raw data.
+    """
+    parsers = (to_self, to_int, to_self)
+    fmt = '<H7x3s242xH'
+    assert struct.calcsize(fmt) == 256
+
+    items = struct.unpack(fmt, data)
+    items = zip(parsers, items)
+    start, size, end = (p(v) for p, v in items)
+    assert start == 0xfafa and end == 0xfbfb
+
+    return size
+
+def dive_headers_data(headers):
+    """
+    Divide all dive header raw data into collection of raw data for each
+    header.
+
+    :param headers: Raw header data fetched from hwOS OSTC dive computer.
+    """
+    assert len(headers) == 65536
+
+    items = itz.partition(256, headers)
+    # convert back to bytes, see
+    #
+    # - https://github.com/pytoolz/cytoolz/issues/102
+    # - https://github.com/pytoolz/toolz/issues/377
+    #
+    # also filter unused headers via `logbook-profile version` header field
+    yield from (bytes(v) for v in items if v[8] != 0xff)
 
 # vim: sw=4:et:ai
