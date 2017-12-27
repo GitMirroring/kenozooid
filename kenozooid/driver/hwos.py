@@ -141,10 +141,10 @@ class HWOSDataParser(object):
 def parse(data):
     Data = namedtuple('Data', ['version', 'features', 'headers'])
     cmd_len = [n for _, n in COMMANDS]
-    item_len = list(accumulate([0] + cmd_len))
-    item_len = zip(item_len[:-1], item_len[1:])
+    item_range = list(accumulate([0] + cmd_len))
+    item_range = zip(item_range[:-1], item_range[1:])
 
-    result = Data(*(data[j:k] for j, k in item_len))
+    result = Data(*(data[j:k] for j, k in item_range))
     assert all(len(item) == n for n, item in zip(cmd_len, result))
     return result
 
