@@ -59,4 +59,18 @@ def test_dive_headers_data():
     headers = list(headers)
     assert len(headers) == 8
 
+def test_header_fields():
+    """
+    Test extracting header fields data from dive header raw data.
+    """
+    data = b'\xfa\xfa' + b'\x01\x02\x03' + 249 * b'\x00' + b'\xfb\xfb'
+    assert len(data) == 256  # pre-condition
+
+    fmt = '<H2sB249xH'
+    parsers = parser.to_self, parser.to_int, parser.to_self, parser.to_self
+    data = parser.header_fields(parsers, fmt, data)
+    assert len(data) == 2
+    assert 0x0201 == data[0]
+    assert 0x03 == data[1]
+
 # vim: sw=4:et:ai

@@ -32,7 +32,9 @@ from .raw import read_data
 
 logger = logging.getLogger(__name__)
 
-@kc.inject(DeviceDriver, id='hwos', name='hwOS Driver', models=('OSTC 2',))
+MODELS = sorted(set(parser.MODEL.values()))
+
+@kc.inject(DeviceDriver, id='hwos', name='hwOS Driver', models=MODELS)
 class HWOSDriver:
     """
     Driver for hwOS family OSTC dive computers.

@@ -109,14 +109,8 @@ def dive_profile_size(data):
     """
     parsers = (to_self, to_int, to_self)
     fmt = '<H7x3s242xH'
-    assert struct.calcsize(fmt) == 256
-
-    items = struct.unpack(fmt, data)
-    items = zip(parsers, items)
-    start, size, end = (p(v) for p, v in items)
-    assert start == 0xfafa and end == 0xfbfb
-
-    return size
+    data = header_fields(parsers, fmt, data)
+    return data[0]
 
 def dive_headers_data(headers):
     """
@@ -135,5 +129,22 @@ def dive_headers_data(headers):
     #
     # also filter unused headers via `logbook-profile version` header field
     yield from (bytes(v) for v in items if v[8] != 0xff)
+
+def header_fields(parsers, fmt, data):
+    """
+    Extract dive header fields data from dive header raw data.
+
+    :param parsers: Parser for each field, including start and end markers.
+    :param fmt: Struct format to extract the fields.
+    :param data: Dive header raw data.
+    """
+    assert struct.calcsize(fmt) == 256, struct.calcsize(fmt)
+
+    items = struct.unpack(fmt, data)
+    items = zip(parsers, items)
+    start, *fields, end = (p(v) for p, v in items)
+    assert start == 0xfafa and end == 0xfbfb, '0x{:x} 0x{:x}'.format(start, end)
+
+    return fields
 
 # vim: sw=4:et:ai
