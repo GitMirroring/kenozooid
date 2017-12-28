@@ -22,10 +22,11 @@ Data parser for hwOS family OSTC dive computers driver.
 """
 
 import logging
+import operator
 import struct
 from datetime import datetime
 from functools import partial
-from itertools import accumulate
+from itertools import accumulate, takewhile
 from collections import namedtuple
 from cytoolz import itertoolz as itz
 from cytoolz.functoolz import identity
@@ -85,7 +86,11 @@ def raw_data(data):
 def parse_dives(data):
     data = raw_data(data.data)
     headers = dive_headers_data(data.headers)
-    headers = (parse_header(v) for v in headers)
+    headers = [parse_header(v) for v in headers]
+
+    # note: hwos header size 'includes' 3 more bytes, why?
+    idx = accumulate(h.size - 3 for h in headers)
+    profiles = partition(data.profiles, *idx)
     yield from (
         kd.Dive(
             datetime=h.datetime,
@@ -94,8 +99,49 @@ def parse_dives(data):
             temp=ku.C2K(h.temp),
             avg_depth=h.avg_depth,
             mode=DIVE_MODES[h.mode],
-        ) for h in headers
+            profile=parse_profile(h, p),
+        ) for h, p in zip(headers, profiles)
     )
+
+def parse_profile(header, data):
+    """
+    Parse dive profile raw data.
+
+    :param header: Dive header.
+    :param data: Dive profile raw data.
+    """
+    assert data[-2:] == b'\xfd\xfd', data[-2:]
+
+    size, rate, no_div = struct.unpack('3sBB', data[:5])
+    assert to_int(size) == header.size
+
+    start = no_div * 3 + 2
+    profile = data[start:-2]
+
+    # determine end index of each sample using the profile data
+    s_size = 3  # min. size of sample
+    n_samples = len(profile) // s_size
+
+    # use profile flag byte to determine size of a sample
+    calc_idx = lambda i, _: i + (profile[i + 2] & 0x7f) + s_size
+
+    idx = itz.accumulate(calc_idx, range(n_samples))
+    idx = takewhile(lambda i: i < len(profile), idx)
+    idx = itz.drop(1, idx)
+    samples = partition(profile, *idx)
+
+    samples = (
+        kd.Sample(
+            depth=to_depth(to_int(s[:2])),
+            time=k * rate,
+        ) for k, s in enumerate(samples, 1)
+    )
+    # omit shallow/surface part
+    samples = takewhile(lambda s: s.time <= header.duration, samples)
+
+    yield kd.Sample(depth=0, time=0)
+    yield from samples
+    yield kd.Sample(depth=0, time=header.duration + rate)
 
 def model_version(data):
     """
