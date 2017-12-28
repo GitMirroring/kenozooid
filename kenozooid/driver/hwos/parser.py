@@ -24,6 +24,7 @@ Data parser for hwOS family OSTC dive computers driver.
 import logging
 import struct
 from datetime import datetime
+from functools import partial
 from itertools import accumulate
 from collections import namedtuple
 from cytoolz import itertoolz as itz
@@ -67,7 +68,7 @@ Header = namedtuple(
 )
 
 
-to_int = lambda value: sum(v << (s << 3) for v, s in zip(value, range(len(value))))
+to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
 to_self = lambda value: value
 to_depth = lambda v: v * 9.80665 / 1000
