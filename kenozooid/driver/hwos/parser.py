@@ -28,6 +28,7 @@ from functools import partial
 from itertools import accumulate
 from collections import namedtuple
 from cytoolz import itertoolz as itz
+from cytoolz.functoolz import identity
 
 import kenozooid.data as kd
 import kenozooid.units as ku
@@ -70,7 +71,6 @@ Header = namedtuple(
 
 to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
-to_self = lambda value: value
 to_depth = lambda v: v * 9.80665 / 1000
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: v / 10
@@ -117,11 +117,11 @@ def parse_header(data):
     Parse dive header data read from hwOS OSTC dive computer.
     """
     parsers = (
-        to_self,  # start marker
+        identity,  # start marker
         to_int, to_timestamp, to_depth, to_duration, to_temp,
         # average depth, dive mode
-        to_depth, to_self,
-        to_self  # end marker
+        to_depth, identity,
+        identity  # end marker
     )
     # 5s - datetime, B - dive mode
     fmt = '<H 7x 3s 5s H 3s h 49x H 7x B 171x H'
@@ -132,7 +132,7 @@ def dive_profile_size(data):
     """
     Extract dive profile size from dive header raw data.
     """
-    parsers = (to_self, to_int, to_self)
+    parsers = (identity, to_int, identity)
     fmt = '<H7x3s242xH'
     data = header_fields(parsers, fmt, data)
     return data[0]
