@@ -99,17 +99,7 @@ def parse_dives(data):
     # bytes, why?
     idx = cumsum((h.size - 3 for h in headers), 0)
     profiles = partition(data.profiles, *idx)
-    yield from (
-        kd.Dive(
-            datetime=h.datetime,
-            depth=h.depth,
-            duration=h.duration,
-            temp=ku.C2K(h.temp),
-            avg_depth=h.avg_depth,
-            mode=DIVE_MODES[h.mode],
-            profile=parse_profile(h, p),
-        ) for h, p in zip(headers, profiles)
-    )
+    yield from (create_dive(h, p) for h, p in zip(headers, profiles))
 
 def parse_profile(header, data):
     """
@@ -123,7 +113,7 @@ def parse_profile(header, data):
     size, rate, no_div = struct.unpack('3sBB', data[:5])
     assert to_int(size) == header.size
 
-    start = no_div * 3 + 2
+    start = no_div * 3 + 5
     profile = data[start:-2]
 
     idx = dive_profile_sample_idx(profile)
@@ -257,5 +247,22 @@ def partition(data, *idx):
     item_range = idx + (None,)
     item_range = zip(item_range[:-1], item_range[1:])
     yield from (data[j:k] for j, k in item_range)
+
+def create_dive(header, data):
+    """
+    Create Kenozooid dive record.
+
+    :param header: Dive header of a dive stored in hwOS OSTC dive computer.
+    :param data: Dive profile raw data.
+    """
+    return kd.Dive(
+        datetime=header.datetime,
+        depth=header.depth,
+        duration=header.duration,
+        temp=ku.C2K(header.temp),
+        avg_depth=header.avg_depth,
+        mode=DIVE_MODES[header.mode],
+        profile=parse_profile(header, data),
+    )
 
 # vim: sw=4:et:ai

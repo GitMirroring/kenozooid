@@ -22,8 +22,11 @@ Unit tests for parser of driver for hwOS family of OSTC dive computers.
 """
 
 from cytoolz.functoolz import identity
+from datetime import datetime
 
 from kenozooid.driver.hwos import parser
+
+import pytest
 
 def test_model_version():
     """
@@ -80,7 +83,6 @@ def test_partition():
     Test partitioning data using indexes.
     """
     data = list(range(10))
-    print(data)
     v1, v2, v3, v4 = parser.partition(data, 0, 3, 7, 8)
 
     assert [0, 1, 2] == v1
@@ -108,5 +110,51 @@ def test_dive_profile_next_sample():
     data = [3, 2, 4, 0, 0, 0, 0, 3, 2, 0]
     r = parser.dive_profile_next_sample(data, 0, 0)
     assert 7 == r
+
+def test_create_dive():
+    """
+    Test creating Kenozooid dive record for hwOS dive computer dive.
+    """
+    header = parser.Header(
+        size=0,
+        datetime=datetime(2017, 1, 1),
+        depth=33,
+        duration=1000,
+        temp=25,
+        avg_depth=20,
+        mode=0,
+    )
+    # 0 size, 16s sampling rate, 0 divisors
+    dive = parser.create_dive(header, b'\x00\x00\x00\x10\x00\xfd\xfd')
+
+    assert datetime(2017, 1, 1) == dive.datetime
+    assert 33 == dive.depth
+    assert 1000 == dive.duration
+    assert 298.15 == pytest.approx(dive.temp)
+    assert 20 == dive.avg_depth
+    assert 'opencircuit' == dive.mode
+
+def test_parse_empty_dive_profile():
+    """
+    Test parsing empty dive profile.
+    """
+    header = parser.Header(
+        size=0,
+        datetime=datetime(2017, 1, 1),
+        depth=33,
+        duration=1000,
+        temp=25,
+        avg_depth=20,
+        mode=0,
+    )
+    data = b'\x00\x00\x00\x10\x00\xfd\xfd'
+    samples = parser.parse_profile(header, data)
+
+    s1, s2 = list(samples)
+    assert 0 == s1.depth
+    assert 0 == s1.time
+
+    assert 0 == s1.depth
+    assert 1016 == s2.time  # header.duration + rate
 
 # vim: sw=4:et:ai
