@@ -59,6 +59,12 @@ MODEL = {
 # note: gauge -> opencircuit
 DIVE_MODES = 'opencircuit', 'closedcircuit', 'opencircuit', 'apnoe'
 
+# the minimal size of a dive profile sample
+#
+# - two bytes for depth
+# - profile flag byte
+MIN_SAMPLE_SIZE = 3
+
 RawData = namedtuple('Data', ['version', 'features', 'headers', 'profiles'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
@@ -119,13 +125,10 @@ def parse_profile(header, data):
     profile = data[start:-2]
 
     # determine end index of each sample using the profile data
-    s_size = 3  # min. size of sample
-    n_samples = len(profile) // s_size
+    n_samples = len(profile) // MIN_SAMPLE_SIZE
 
-    # use profile flag byte to determine size of a sample
-    calc_idx = lambda i, _: i + (profile[i + 2] & 0x7f) + s_size
-
-    idx = itz.accumulate(calc_idx, range(n_samples))
+    f = partial(dive_profile_next_sample, profile)
+    idx = itz.accumulate(f, range(n_samples))
     idx = takewhile(lambda i: i < len(profile), idx)
     idx = itz.drop(1, idx)
     samples = partition(profile, *idx)
@@ -217,6 +220,20 @@ def header_fields(parsers, fmt, data):
     assert start == 0xfafa and end == 0xfbfb, '0x{:x} 0x{:x}'.format(start, end)
 
     return fields
+
+def dive_profile_next_sample(data, idx, sample_no):
+    """
+    Calculate index of next dive profile sample.
+
+    The calculation is performed using dive profile raw data and index of
+    current dive profile sample. The `idx + 2` points to profile flag byte,
+    which is used to determine total length of current sample.
+
+    :param data: Dive profile raw data.
+    :param idx: Index of current dive profile sample.
+    :param sample_no: Sample number (unused).
+    """
+    return idx + (data[idx + 2] & 0x7f) + MIN_SAMPLE_SIZE
 
 def partition(data, *idx):
     """

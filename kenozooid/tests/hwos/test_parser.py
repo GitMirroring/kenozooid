@@ -86,4 +86,12 @@ def test_partition():
     assert [7] == v3
     assert [8, 9] == v4
 
+def test_dive_profile_next_sample():
+    """
+    Test calculationn of index of next dive profile sample.
+    """
+    data = [3, 2, 4, 0, 0, 0, 0, 3, 2, 0]
+    r = parser.dive_profile_next_sample(data, 0, 0)
+    assert 7 == r
+
 # vim: sw=4:et:ai
