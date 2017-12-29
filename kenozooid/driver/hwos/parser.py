@@ -95,7 +95,7 @@ def parse_dives(data):
     headers = dive_headers_data(data.headers)
     headers = [parse_header(v) for v in headers]
 
-    # note: hwos header size stated in header raw data includes' 3 more
+    # note: hwos header size stated in header raw data includes 3 more
     # bytes, why?
     idx = cumsum((h.size - 3 for h in headers), 0)
     profiles = partition(data.profiles, *idx)
