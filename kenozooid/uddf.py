@@ -1026,11 +1026,8 @@ def create_dives(dives, equipment=None):
      equipment
         List of used equipment references.
     """
-    for dive in dives:
-        log.debug('convert dive {0.datetime}/{0.depth:.1f}/{0.duration} into XML'
-                .format(dive))
-        yield create_dive(dive, equipment)
-
+    f = partial(create_dive, equipment=equipment)
+    yield from (f(dive) for dive in dives)
 
 def create_dive(dive, equipment=None):
     """
