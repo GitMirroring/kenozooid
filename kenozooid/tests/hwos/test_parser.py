@@ -21,6 +21,8 @@
 Unit tests for parser of driver for hwOS family of OSTC dive computers.
 """
 
+from cytoolz.functoolz import identity
+
 from kenozooid.driver.hwos import parser
 
 def test_model_version():
@@ -67,7 +69,7 @@ def test_header_fields():
     assert len(data) == 256  # pre-condition
 
     fmt = '<H2sB249xH'
-    parsers = parser.to_self, parser.to_int, parser.to_self, parser.to_self
+    parsers = identity, parser.to_int, identity, identity
     data = parser.header_fields(parsers, fmt, data)
     assert len(data) == 2
     assert 0x0201 == data[0]
