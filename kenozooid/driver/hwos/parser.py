@@ -124,13 +124,7 @@ def parse_profile(header, data):
     start = no_div * 3 + 2
     profile = data[start:-2]
 
-    # determine end index of each sample using the profile data
-    n_samples = len(profile) // MIN_SAMPLE_SIZE
-
-    f = partial(dive_profile_next_sample, profile)
-    idx = itz.accumulate(f, range(n_samples))
-    idx = takewhile(lambda i: i < len(profile), idx)
-    idx = itz.drop(1, idx)
+    idx = dive_profile_sample_idx(profile)
     samples = partition(profile, *idx)
 
     samples = (
@@ -220,6 +214,21 @@ def header_fields(parsers, fmt, data):
     assert start == 0xfafa and end == 0xfbfb, '0x{:x} 0x{:x}'.format(start, end)
 
     return fields
+
+def dive_profile_sample_idx(data):
+    """
+    Determine end index of each dive profile sample using the profile raw
+    data.
+
+    :param data: Dive profile raw data.
+    """
+    # there is no more than `n_samples` dive profile samples
+    n_samples = len(data) // MIN_SAMPLE_SIZE
+
+    f = partial(dive_profile_next_sample, data)
+    idx = itz.accumulate(f, range(n_samples))
+    idx = takewhile(lambda i: i < len(data), idx)
+    return itz.drop(1, idx)
 
 def dive_profile_next_sample(data, idx, sample_no):
     """

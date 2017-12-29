@@ -88,6 +88,19 @@ def test_partition():
     assert [7] == v3
     assert [8, 9] == v4
 
+def test_dive_profile_sample_idx():
+    """
+    Test calculation of indexes of dive profile samples.
+    """
+    data = [
+        3, 2, 4, 11, 11, 11, 11,  # 4 bytes more
+        3, 2, 0,                  # min sample size
+        3, 2, 2, 33, 33,          # 2 bytes more
+        3, 2, 0,
+    ]
+    idx = parser.dive_profile_sample_idx(data)
+    assert [7, 10, 15] == list(idx)
+
 def test_dive_profile_next_sample():
     """
     Test calculationn of index of next dive profile sample.
