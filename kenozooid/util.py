@@ -22,7 +22,10 @@ Kenozooid utility funtions.
 """
 
 import math
+import operator
 import string
+
+from cytoolz.curried import accumulate
 
 # format for dive time presentation
 FMT_DIVETIME = '%Y-%m-%d %H:%M'
@@ -76,5 +79,7 @@ def pipe(data, *gens):
 # Return empty iterator if ``it`` is None, otherwise return ``it``
 # itself.
 nit = lambda it: () if it is None else it
+
+cumsum = accumulate(operator.add)
 
 # vim: sw=4:et:ai

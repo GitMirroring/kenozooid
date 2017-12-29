@@ -81,7 +81,7 @@ def test_partition():
     """
     data = list(range(10))
     print(data)
-    v1, v2, v3, v4 = parser.partition(data, 3, 7, 8)
+    v1, v2, v3, v4 = parser.partition(data, 0, 3, 7, 8)
 
     assert [0, 1, 2] == v1
     assert [3, 4, 5, 6] == v2
@@ -99,7 +99,7 @@ def test_dive_profile_sample_idx():
         3, 2, 0,
     ]
     idx = parser.dive_profile_sample_idx(data)
-    assert [7, 10, 15] == list(idx)
+    assert [0, 7, 10, 15] == list(idx)
 
 def test_dive_profile_next_sample():
     """

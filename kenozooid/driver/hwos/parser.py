@@ -26,13 +26,14 @@ import operator
 import struct
 from datetime import datetime
 from functools import partial
-from itertools import accumulate, takewhile
+from itertools import takewhile
 from collections import namedtuple
 from cytoolz import itertoolz as itz
 from cytoolz.functoolz import identity
 
 import kenozooid.data as kd
 import kenozooid.units as ku
+from kenozooid.util import cumsum
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +85,7 @@ to_temp = lambda v: v / 10
 
 def raw_data(data):
     cmd_len = [n for _, n in COMMANDS]
-    items = partition(data, *accumulate(cmd_len))
+    items = partition(data, *cumsum(cmd_len, 0))
     result = RawData(*items)
     assert all(len(item) == n for n, item in zip(cmd_len, result))
     return result
@@ -94,8 +95,9 @@ def parse_dives(data):
     headers = dive_headers_data(data.headers)
     headers = [parse_header(v) for v in headers]
 
-    # note: hwos header size 'includes' 3 more bytes, why?
-    idx = accumulate(h.size - 3 for h in headers)
+    # note: hwos header size stated in header raw data includes' 3 more
+    # bytes, why?
+    idx = cumsum((h.size - 3 for h in headers), 0)
     profiles = partition(data.profiles, *idx)
     yield from (
         kd.Dive(
@@ -217,8 +219,7 @@ def header_fields(parsers, fmt, data):
 
 def dive_profile_sample_idx(data):
     """
-    Determine end index of each dive profile sample using the profile raw
-    data.
+    Determine index of each dive profile sample using the profile raw data.
 
     :param data: Dive profile raw data.
     """
@@ -228,7 +229,7 @@ def dive_profile_sample_idx(data):
     f = partial(dive_profile_next_sample, data)
     idx = itz.accumulate(f, range(n_samples))
     idx = takewhile(lambda i: i < len(data), idx)
-    return itz.drop(1, idx)
+    return idx
 
 def dive_profile_next_sample(data, idx, sample_no):
     """
@@ -248,12 +249,12 @@ def partition(data, *idx):
     """
     Partition the data using indexes.
 
-    Indexes are non-inclusive.
+    Each index is start of each item.
 
     :param data: Data to partition.
     :param idx: Indexes used to partition the data.
     """
-    item_range = (0,) + idx + (None,)
+    item_range = idx + (None,)
     item_range = zip(item_range[:-1], item_range[1:])
     yield from (data[j:k] for j, k in item_range)
 
