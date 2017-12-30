@@ -1,5 +1,9 @@
 Changelog
 =========
+Kenozooid 0.17.0
+----------------
+- implemented driver for hwOS family OSTC dive computers
+
 Kenozooid 0.16.1
 ----------------
 - fixed parsing of calculator command-line arguments
