@@ -11,11 +11,13 @@ VERSION = __import__('kenozooid').__version__
 
 MODS = [
     'lxml >= 2.3', 'dirty >= 1.0.2', 'python-dateutil >= 2.0',
-    'rpy2 >= 2.2.1', 'pyserial >= 2.6', 'decotengu >= 0.14.0'
+    'rpy2 >= 2.2.1', 'pyserial >= 2.6', 'decotengu >= 0.14.0',
+    'cytoolz >= 0.9.0', 'btzen >= 0.2.3',
 ]
 MODS_DEPS = [
     'lxml >= 2.3', 'dirty >= 1.0.2', 'python-dateutil >= 2.0',
-    'rpy2 >= 2.2.1', 'pyserial_py3k >= 2.6', 'distribute', 'setuptools-git'
+    'rpy2 >= 2.2.1', 'pyserial_py3k >= 2.6', 'distribute', 'setuptools-git',
+    'cytoolz >= 0.9.0'
 ]
 
 def _py_inst(mods, names, py_miss):
@@ -48,7 +50,7 @@ class CheckDeps(Command):
         mods = MODS
         names = (
             'lxml', 'dirty', 'python-dateutil', 'rpy2', 'pyserial',
-            'decotengu'
+            'decotengu', 'cytoolz', 'btzen'
         )
         ic = 2
         py_miss = set()
@@ -56,7 +58,7 @@ class CheckDeps(Command):
 
         print('Checking Kenozooid dependencies')
 
-        print('Checking Python version >= 3.2... {}' \
+        print('Checking Python version >= 3.6... {}' \
                 .format('ok' if python_ok else 'no'))
 
         # check Python modules

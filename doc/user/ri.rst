@@ -15,7 +15,7 @@ platform (Windows, Mac OS X).
 +=================+==========+=============+==========================+============================+
 |                                             **Core**                                             |
 +-----------------+----------+-------------+--------------------------+----------------------------+
-| Python          |   3.4.3  | execution   | Arch, Debian Wheezy,     | Kenozooid is written       |
+| Python          |   3.6.4  | execution   | Arch, Debian Wheezy,     | Kenozooid is written       |
 |                 |          | environment | Fedora 15, Mac OS X,     | in Python language         |
 |                 |          |             | PLD Linux, Ubuntu Natty, |                            |
 |                 |          |             | Windows                  |                            |
@@ -29,12 +29,18 @@ platform (Windows, Mac OS X).
 | dateutil        |   2.0    | Python      | Mac OS X, PLD Linux,     | date and time parsing      |
 |                 |          | module      | Windows                  |                            |
 +-----------------+----------+-------------+--------------------------+----------------------------+
+| cytoolz         |   0.9.0  | Python      |                          | data processing            |
+|                 |          | module      |                          |                            |
++-----------------+----------+-------------+--------------------------+----------------------------+
 |                                           **Optional**                                           |
 +-----------------+----------+-------------+--------------------------+----------------------------+
 | decotengu       |  0.14.0  | Python      |                          | required by decompression  |
 |                 |          | module      |                          | dive planner               |
 +-----------------+----------+-------------+--------------------------+----------------------------+
 | pyserial        |    2.6   | Python      | PLD Linux, Windows       | required by OSTC driver    |
+|                 |          | module      |                          |                            |
++-----------------+----------+-------------+--------------------------+----------------------------+
+| btzen           |  0.2.3   | Python      |                          | required by hwOS driver    |
 |                 |          | module      |                          |                            |
 +-----------------+----------+-------------+--------------------------+----------------------------+
 | libdivecomputer |          | library     |                          | required by Sensus Ultra   |
