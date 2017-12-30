@@ -50,21 +50,7 @@ class HWOSDriver:
         value = await self._device.read(2)
         assert value == b'\xbb\x4d'
 
-    async def read_data(self, cmd, n):
-        assert len(cmd) == 1
-
-        await self._device.write(cmd)
-
-        # read: echo, data, 0x4d marker
-        data = await self._device.read(n + 2)
-
-        # verify eho and 0x4d marker
-        assert data[:1] == cmd and data[-1:] == b'\x4d', \
-            '0x{:x}..0x{:x}'.format(data[0], data[-1])
-
-        return data[1:-1]
-
-    async def read_data_params(self, cmd, params, n):
+    async def read_data(self, cmd, n, params=None):
         """
         Read data from hwOS OSTC dive computer.
 
@@ -72,9 +58,13 @@ class HWOSDriver:
         read.
 
         The implementation allows to follow hwOS OSTC dive computer
-        protocol stricly. For example for `0x66` command, get echo byte
-        first then send the dive number. If the protocol is not followed,
-        then occasionally transfer will hang.
+        protocol stricly. For example for `0x66` command
+
+        - get echo byte first
+        - then send the dive number
+
+        If above protocol is not followed, then transfer will occasionally
+        hang.
         """
         assert len(cmd) == 1
 

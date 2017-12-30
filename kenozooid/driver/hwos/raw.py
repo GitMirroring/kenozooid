@@ -73,7 +73,7 @@ async def dive_profile(drv, k, n):
     # dive profile data includes header data, so add 256
     size = n + 256 - 3
     dive_no = bytes([k])
-    data = await drv.read_data_params(b'\x66', dive_no, size)
+    data = await drv.read_data(b'\x66', size, params=dive_no)
 
     head = data[:256]
     profile = data[256:]
