@@ -35,6 +35,7 @@ which gives the following output::
     Available drivers:
 
     dummy (Dummy Device Driver): simulation
+    hwos (hwOS Driver): backup
     ostc (OSTC Driver): simulation, backup
     su (Sensus Ultra Driver): backup
 
