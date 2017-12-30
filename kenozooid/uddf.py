@@ -703,7 +703,7 @@ UDDF_BASIC = """\
     <manufacturer id='kenozooid'>
       <name>Kenozooid Team</name>
       <contact>
-        <homepage>http://wrobell.it-zone.org/kenozooid/</homepage>
+        <homepage>http://wrobell.dcmod.org/kenozooid/</homepage>
       </contact>
     </manufacturer>
     <version>{kzver}</version>
@@ -993,7 +993,7 @@ def create_uddf(datetime=datetime.now(), equipment=None, gases=None, dives=None,
             xml.name('kenozooid'),
             xml.manufacturer(
                 xml.name('Kenozooid Team'),
-                xml.contact(xml.homepage('http://wrobell.it-zone.org/kenozooid/')),
+                xml.contact(xml.homepage('https://wrobell.dcmod.org/kenozooid/')),
                 id='kenozooid'),
             xml.version(kenozooid.__version__),
             xml.datetime(FMT_DT(datetime)),

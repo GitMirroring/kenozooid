@@ -43,7 +43,7 @@ UDDF_PROFILE = b"""\
     <manufacturer id='kenozooid'>
       <name>Kenozooid Team</name>
       <contact>
-        <homepage>http://wrobell.it-zone.org/kenozooid/</homepage>
+        <homepage>http://wrobell.dcmod.org/kenozooid/</homepage>
       </contact>
     </manufacturer>
     <version>0.1.0</version>
@@ -207,7 +207,7 @@ UDDF_DUMP = b"""\
     <manufacturer>
       <name>Kenozooid Team</name>
       <contact>
-        <homepage>http://wrobell.it-zone.org/kenozooid/</homepage>
+        <homepage>http://wrobell.dcmod.org/kenozooid/</homepage>
       </contact>
     </manufacturer>
     <datetime>2010-11-07 21:13:24</datetime>
