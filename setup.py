@@ -192,7 +192,10 @@ setup(
     include_package_data=True,
     long_description=\
 """\
-Kenozooid is dive planning and analysis toolbox.
+Kenozooid is software used to plan and analyse diving activities. Features
+like dive data plotting and analysis, dive planning and dive computer
+support along with simple but powerful logbook maintenance are already
+implemented.
 """,
     classifiers=[
         'License :: OSI Approved :: GNU General Public License (GPL)',
