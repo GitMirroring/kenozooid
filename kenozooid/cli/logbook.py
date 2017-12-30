@@ -27,9 +27,7 @@ from functools import partial
 import logging
 
 from kenozooid.component import inject
-from kenozooid.cli import CLICommand, ArgumentError, add_master_command, \
-    add_uddf_input
-from kenozooid.component import query, params
+from kenozooid.cli import CLICommand, add_master_command, add_uddf_input
 from kenozooid.util import nformat
 
 log = logging.getLogger('kenozooid.cli.logbook')
