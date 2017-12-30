@@ -15,13 +15,15 @@ implemented with appropriate capabilities.
 The supported dive computers and their drivers are listed in the table
 below.
 
-+--------------------------+--------+
-| Dive computer            | Driver |
-+==========================+========+
-| OSTC, OSTC Mk.1, OSTC 2N | ostc   |
-+--------------------------+--------+
-| Sensus Ultra             | su     |
-+--------------------------+--------+
++---------------------------------------+--------+
+| Dive computer                         | Driver |
++=======================================+========+
+| OSTC, OSTC Mk.1, OSTC 2N              | ostc   |
++---------------------------------------+--------+
+| OSTC 2, OSTC Plus, OSTC Sport, OSTC 3 | hwos   |
++---------------------------------------+--------+
+| Sensus Ultra                          | su     |
++---------------------------------------+--------+
 
 To list the capabilities of dive computers (see below for description)
 execute ``drivers`` command::
