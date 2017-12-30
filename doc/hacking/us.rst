@@ -147,6 +147,7 @@ The dive plan input is
 
 - maximum dive depth
 - bottom time
+
 .. not for ver. 0.15: - diving cylinders specification (optional)
 
 Kenozooid calculates dive plan, which consists of
@@ -161,6 +162,7 @@ Kenozooid calculates dive plan, which consists of
   - volume of each required gas mix for the main dive profile calculated
     using rule of thirds
   - volume of each required gas mix for each emergency dive profile
+
 .. not for ver. 0.15: - verification message that volume of each gas mix fits into specified,
 .. not for ver. 0.15:   appropriate diving cylinder, warning otherwise (if diving cylinder
 .. not for ver. 0.15:   configuration specified)

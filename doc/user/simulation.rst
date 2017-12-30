@@ -1,4 +1,4 @@
-.. _dc-simulation:
+.. _user-dc-simulation:
 
 Dive Simulation
 ---------------

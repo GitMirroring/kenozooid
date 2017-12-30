@@ -1,4 +1,4 @@
-.. _dc-backup:
+.. _user-dc-backup:
 
 Data Backup
 -----------
@@ -32,7 +32,7 @@ or to backup Sensus Ultra data::
 During the backup, Kenozooid extracts dive data from binary data and stores
 both binary and dive data in a backup file. This allows to access the dive
 computer data with other Kenozooid commands immediately.  For example, to
-list the dives (see :ref:`logbook-ls`) from a backup file::
+list the dives (see :ref:`user-logbook-ls`) from a backup file::
 
     $ kz dive list backup-su-20090214.uddf
 

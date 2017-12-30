@@ -53,10 +53,10 @@ The list of possible dive computer driver capabilities is as follows
 
     backup
         Dive computer data backup to fetch configuration and all stored
-        dive data with dive profiles, see :ref:`dc-backup`.
+        dive data with dive profiles, see :ref:`user-dc-backup`.
     simulation
         Switch dive computer into dive mode and perform real time dive
-        simulation, see :ref:`dc-simulation`.
+        simulation, see :ref:`user-dc-simulation`.
         
 
 Troubleshooting
