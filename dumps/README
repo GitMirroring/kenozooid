@@ -18,6 +18,7 @@ w:
 - ostc-dump-59.uddf
 - ostc-dump-61.uddf
 - ostc-dump-63.uddf
+- ostc-dump-70.uddf
 
 solodiver:
 - ostc-dump-2{1,2,3}.uddf
@@ -53,6 +54,8 @@ ola:
 - ostc-dump-65.uddf
 - ostc-dump-66.uddf
 - ostc-dump-67.uddf (intersects with above, last dive 2017-05-10)
+- ostc-dump-68.uddf
+- ostc-dump-69.uddf
 
 f:
 - ostc-dump-52.uddf (first dive: simulation)
