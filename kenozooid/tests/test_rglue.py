@@ -98,25 +98,6 @@ class DiveDataInjectTestCase(unittest.TestCase):
     """
     Dive data inject tests.
     """
-    def test_dives_df(self):
-        """
-        Test dive data frame creation
-        """
-        dives = (
-            (1, datetime(2011, 10, 11), 31.0, 2010, 12),
-            (2, datetime(2011, 10, 12), 32.0, 2020, 14),
-            (3, datetime(2011, 10, 13), 33.0, 2030, None),
-        )
-        d = dives_df(dives)
-        self.assertEquals(3, d.nrow)
-        self.assertEquals(5, d.ncol)
-        #self.assertEquals((), tuple(d[0]))
-        self.assertEquals((1, 2, 3), tuple(d[1]))
-        self.assertEquals((31.0, 32.0, 33.0), tuple(d[2]))
-        self.assertEquals((2010, 2020, 2030), tuple(d[3]))
-        self.assertEquals((12, 14, ro.NA_Real), tuple(d[4]))
-
-
     def test_dive_profiles_df(self):
         """
         Test dive profiles data frame creation
@@ -199,5 +180,29 @@ class DiveDataInjectTestCase(unittest.TestCase):
         self.assertEquals((0, 10, 20, 1, 11, 21, 2, 12, 22, 23, 25),
                 tuple(p_df[2]))
 
+def test_dives_df():
+    """
+    Test dive data frame creation.
+    """
+    dives = (
+        (1, datetime(2011, 10, 11), 31.0, 2010, 12),
+        (2, datetime(2011, 10, 12), 32.0, 2020, 14),
+        (3, datetime(2011, 10, 13), 33.0, 2030, None),
+    )
+    d = dives_df(dives)
+    assert 3 == d.nrow
+    assert 5 == d.ncol
+
+    assert (1, 2, 3) == tuple(d[0])
+
+    expected = (
+        '2011-10-11 00:00:00',
+        '2011-10-12 00:00:00',
+        '2011-10-13 00:00:00',
+    )
+    assert expected == tuple(d[1])
+    assert (31.0, 32.0, 33.0) == tuple(d[2])
+    assert (2010, 2020, 2030) == tuple(d[3])
+    assert (12, 14, ro.NA_Real) == tuple(d[4])
 
 # vim: sw=4:et:ai
