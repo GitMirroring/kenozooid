@@ -29,7 +29,6 @@ more convenient).
 
 import itertools
 from itertools import zip_longest as lzip
-from collections import OrderedDict
 import logging
 
 import rpy2.robjects as ro

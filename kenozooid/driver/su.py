@@ -28,12 +28,9 @@ Tested with libdivecomputer version: 781f0db71f7a06591e819f7960dd5b504b4f16a0.
 """
 
 import ctypes as ct
-from collections import OrderedDict
 from datetime import datetime
-from dateutil.parser import parse as dparse
-from struct import unpack, pack
+from struct import unpack
 from collections import namedtuple
-from lxml import etree as et
 from functools import partial
 from queue import Queue, Full, Empty
 from concurrent.futures import ThreadPoolExecutor
