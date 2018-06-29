@@ -134,6 +134,16 @@ def test_create_dive():
     assert 20 == dive.avg_depth
     assert 'opencircuit' == dive.mode
 
+def test_create_sample():
+    """
+    Test creating Kenozooid dive profile sample record for hwOS dive
+    computer dive.
+    """
+    sample = parser.create_sample(10, 3, b'\x64\x00\x82\x02')
+    assert 0.980665 == sample.depth
+    assert 30 == sample.time
+    assert ('deco',) == sample.alarm
+
 def test_parse_empty_dive_profile():
     """
     Test parsing empty dive profile.
@@ -156,5 +166,21 @@ def test_parse_empty_dive_profile():
 
     assert 0 == s1.depth
     assert 1016 == s2.time  # header.duration + rate
+
+def test_parse_event_byte():
+    """
+    Test parsing event bytes.
+    """
+    result = parser.parse_events(b'\x00\x00\x00\x10\x11')
+    assert 0x00 == result
+
+    result = parser.parse_events(b'\x00\x00\x80\x01\x10\x11')
+    assert 0x01 == result
+
+    result = parser.parse_events(b'\x00\x00\x80\x81\x02\x10\x11')
+    assert 0x0201 == result
+
+    result = parser.parse_events(b'\x00\x00\x80\x81\x82\03\x10\x11')
+    assert 0x030201 == result
 
 # vim: sw=4:et:ai

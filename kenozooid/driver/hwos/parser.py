@@ -119,18 +119,24 @@ def parse_profile(header, data):
     idx = dive_profile_sample_idx(profile)
     samples = partition(profile, *idx)
 
-    samples = (
-        kd.Sample(
-            depth=to_depth(to_int(s[:2])),
-            time=k * rate,
-        ) for k, s in enumerate(samples, 1)
-    )
+    samples = (create_sample(rate, k, s) for k, s in enumerate(samples, 1))
     # omit shallow/surface part
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
     yield kd.Sample(depth=0, time=0)
     yield from samples
     yield kd.Sample(depth=0, time=header.duration + rate)
+
+def parse_events(data):
+    """
+    Parse event bytes from dive profile sample raw data.
+
+    :param data: Dive profile sample raw data.
+    """
+    items = takewhile(lambda v: v & 0x80, data[2:])
+    k = itz.count(items)
+    items = data[3:3 + k]
+    return to_int(v & ~0x80 for v in items)
 
 def model_version(data):
     """
@@ -263,6 +269,24 @@ def create_dive(header, data):
         avg_depth=header.avg_depth,
         mode=DIVE_MODES[header.mode],
         profile=parse_profile(header, data),
+    )
+
+def create_sample(rate, sample_no, data):
+    """
+    Create Kenozooid dive profile sample record.
+
+    :param rate: Sampling rate (in seconds).
+    :param sample_no: Dive profile sample number.
+    :param data: Dive profile sample data.
+    """
+    depth = to_depth(to_int(data[:2]))
+    time = sample_no * rate
+    events = parse_events(data)
+    alarm = ('deco',) if (events & 0x07) == 2 else None
+    return kd.Sample(
+        depth=depth,
+        time=time,
+        alarm=alarm,
     )
 
 # vim: sw=4:et:ai
