@@ -21,6 +21,7 @@
 Data parser for hwOS family OSTC dive computers driver.
 """
 
+import enum
 import logging
 import operator
 import struct
@@ -86,6 +87,20 @@ to_depth = lambda v: v * 9.80665 / 1000
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: v / 10
 
+class EventFlags(enum.IntFlag):
+    """
+    Event flags.
+
+    Event flags do not contain alarm information.
+
+    As described at page 6 of hwOS interface documentation.
+    """
+    MANUAL_GAS = 1
+    GAS = 2
+    SET_POINT = 4
+    # 8: always unset, skipping bit indicating next event byte
+    BAILOUT = 16
+
 def raw_data(data):
     cmd_len = [n for _, n in COMMANDS]
     items = partition(data, *cumsum(cmd_len, 0))
@@ -140,7 +155,7 @@ def parse_events(data):
     k = itz.count(items)
     items = data[3:3 + k]
     value = to_int(v & ~0x80 for v in items)
-    return Events(value & 0x07, value >> 4)
+    return Events(value & 0x07, EventFlags(value >> 4))
 
 def model_version(data):
     """
