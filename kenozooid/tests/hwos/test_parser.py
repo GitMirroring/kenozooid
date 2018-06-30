@@ -139,7 +139,10 @@ def test_create_sample():
     Test creating Kenozooid dive profile sample record for hwOS dive
     computer dive.
     """
-    sample = parser.create_sample(10, 3, b'\x64\x00\x82\x02')
+    p_header = parser.ProfileHeader(0, 10, [])
+    data = b'\x64\x00\x82\x02'
+
+    sample = parser.create_sample(p_header, 3, data)
     assert 0.980665 == sample.depth
     assert 30 == sample.time
     assert ('deco',) == sample.alarm

@@ -76,6 +76,8 @@ Header = namedtuple(
     ['size', 'datetime', 'depth', 'duration', 'temp', 'avg_depth', 'mode'],
 )
 
+ProfileHeader = namedtuple('ProfileHeader', ['size', 'rate', 'divs'])
+Divisor = namedtuple('Divisor', ['type', 'size', 'divisor'])
 
 to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
@@ -110,22 +112,22 @@ def parse_profile(header, data):
     """
     assert data[-2:] == b'\xfd\xfd', data[-2:]
 
-    size, rate, no_div = struct.unpack('3sBB', data[:5])
-    assert to_int(size) == header.size
+    p_header = parse_profile_header(data)
+    assert p_header.size == header.size
 
-    start = no_div * 3 + 5
+    start = len(p_header.divs) * 3 + 5
     profile = data[start:-2]
 
     idx = dive_profile_sample_idx(profile)
     samples = partition(profile, *idx)
-
-    samples = (create_sample(rate, k, s) for k, s in enumerate(samples, 1))
+    samples = enumerate(samples, 1)
+    samples = (create_sample(p_header, k, s) for k, s in samples)
     # omit shallow/surface part
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
     yield kd.Sample(depth=0, time=0)
     yield from samples
-    yield kd.Sample(depth=0, time=header.duration + rate)
+    yield kd.Sample(depth=0, time=header.duration + p_header.rate)
 
 def parse_events(data):
     """
@@ -168,6 +170,23 @@ def parse_header(data):
     fmt = '<H 7x 3s 5s H 3s h 49x H 7x B 171x H'
     fields = header_fields(parsers, fmt, data)
     return Header._make(fields)
+
+def parse_profile_header(data):
+    """
+    Parse dive profile header (aka small header).
+
+    :param data: Dive profile data.
+    """
+    size, rate, no_div = struct.unpack('3sBB', data[:5])
+    size = to_int(size)
+
+    divs = data[5:5 + 3 * no_div]
+    assert len(divs) == 3 * no_div
+    divs = struct.unpack('BBB' * no_div, divs)
+    divs = itz.partition(3, divs)
+    divs = tuple(Divisor._make(v) for v in divs)
+
+    return ProfileHeader(size, rate, divs)
 
 def dive_profile_size(data):
     """
@@ -271,16 +290,16 @@ def create_dive(header, data):
         profile=parse_profile(header, data),
     )
 
-def create_sample(rate, sample_no, data):
+def create_sample(profile_header, sample_no, data):
     """
     Create Kenozooid dive profile sample record.
 
-    :param rate: Sampling rate (in seconds).
+    :param profile_header: Dive profile header.
     :param sample_no: Dive profile sample number.
     :param data: Dive profile sample data.
     """
     depth = to_depth(to_int(data[:2]))
-    time = sample_no * rate
+    time = sample_no * profile_header.rate
     events = parse_events(data)
     alarm = ('deco',) if (events & 0x07) == 2 else None
     return kd.Sample(
