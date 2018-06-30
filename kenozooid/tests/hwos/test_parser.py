@@ -170,20 +170,24 @@ def test_parse_empty_dive_profile():
     assert 0 == s1.depth
     assert 1016 == s2.time  # header.duration + rate
 
-def test_parse_event_byte():
+def test_parse_events():
     """
-    Test parsing event bytes.
+    Test parsing events.
     """
     result = parser.parse_events(b'\x00\x00\x00\x10\x11')
-    assert 0x00 == result
+    assert 0 == result.alarm
+    assert 0 == result.events
 
     result = parser.parse_events(b'\x00\x00\x80\x01\x10\x11')
-    assert 0x01 == result
+    assert 0x01 == result.alarm
+    assert 0x00 == result.events
 
     result = parser.parse_events(b'\x00\x00\x80\x81\x02\x10\x11')
-    assert 0x0201 == result
+    assert 0x01 == result.alarm
+    assert 0x20 == result.events  # 0x0201 >> 4 == 0x20
 
-    result = parser.parse_events(b'\x00\x00\x80\x81\x82\03\x10\x11')
-    assert 0x030201 == result
+    result = parser.parse_events(b'\x00\x00\x80\x84\x82\03\x10\x11')
+    assert 0x04 == result.alarm
+    assert 0x3020 == result.events  # 0x030204 >> 4 == 0x3020
 
 # vim: sw=4:et:ai

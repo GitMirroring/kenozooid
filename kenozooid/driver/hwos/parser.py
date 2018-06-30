@@ -78,6 +78,7 @@ Header = namedtuple(
 
 ProfileHeader = namedtuple('ProfileHeader', ['size', 'rate', 'divs'])
 Divisor = namedtuple('Divisor', ['type', 'size', 'divisor'])
+Events = namedtuple('Events', ['alarm', 'events'])
 
 to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
@@ -138,7 +139,8 @@ def parse_events(data):
     items = takewhile(lambda v: v & 0x80, data[2:])
     k = itz.count(items)
     items = data[3:3 + k]
-    return to_int(v & ~0x80 for v in items)
+    value = to_int(v & ~0x80 for v in items)
+    return Events(value & 0x07, value >> 4)
 
 def model_version(data):
     """
@@ -301,7 +303,7 @@ def create_sample(profile_header, sample_no, data):
     depth = to_depth(to_int(data[:2]))
     time = sample_no * profile_header.rate
     events = parse_events(data)
-    alarm = ('deco',) if (events & 0x07) == 2 else None
+    alarm = ('deco',) if events.alarm == 2 else None
     return kd.Sample(
         depth=depth,
         time=time,
