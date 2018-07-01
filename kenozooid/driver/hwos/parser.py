@@ -83,12 +83,17 @@ Header = namedtuple(
 ProfileHeader = namedtuple('ProfileHeader', ['size', 'rate', 'divs'])
 Divisor = namedtuple('Divisor', ['type', 'size', 'divisor'])
 Events = namedtuple('Events', ['alarm', 'events'])
+EventData = namedtuple(
+    'EventData',
+    ['manual_gas', 'gas', 'setpoint', 'bailout']
+)
 
 to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
 to_depth = lambda v: v * 9.80665 / 1000
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: v / 10
+to_gas = lambda v: kd.gas(int(v[0]), int(v[1])) if v else None
 to_gas_list = lambda data: [
     kd.gas(o2, he, depth) for o2, he, depth, _ in itz.partition(4, data)
 ]
@@ -143,34 +148,57 @@ def parse_profile(header, data):
     idx = dive_profile_sample_idx(profile)
     samples = partition(profile, *idx)
     samples = enumerate(samples, 1)
-    samples = (create_sample(p_header, k, s) for k, s in samples)
+    samples = (create_sample(header, p_header, k, s) for k, s in samples)
     # omit shallow/surface part
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
+    assert header.gas_list
     first_gas = itz.first(m for m in header.gas_list if m.depth == 0)
+    assert first_gas is not None
+
     yield kd.Sample(depth=0, time=0, gas=first_gas)
     yield from samples
     yield kd.Sample(depth=0, time=header.duration + p_header.rate)
 
 def parse_events(data):
     """
-    Parse event bytes from dive profile sample raw data.
+    Parse event data from event bytes of dive profile sample raw data.
 
     :param data: Dive profile sample raw data.
     """
     items = takewhile(lambda v: v & 0x80, data[2:])
     k = itz.count(items)
-    items = data[3:3 + k]
-    value = to_int(v & ~0x80 for v in items)
-    return Events(value & 0x07, EventFlags(value >> 4))
 
-def calc_events_size(events):
+    event_bytes_start = 3 + k
+    items = data[3:event_bytes_start]
+    value = to_int(v & ~0x80 for v in items)
+
+    alarm = value & 0x07
+    events = EventFlags(value >> 4)
+
+    event_data = parse_event_data(events, data[event_bytes_start:])
+    return Events(alarm, event_data)
+
+def parse_event_data(events, data):
     """
-    Calculate size of events data in a sample of dive profile.
+    Parse event data from a raw data of a sample of a dive profile.
+
+    :param events: Event flags.
+    :param data: Raw data of a sample of a dive profile.
     """
     sizes = 2, 1, 1, 2
-    size = sum(bool(events & f) * s for f, s in zip(EventFlags, sizes))
-    return size
+    items = zip(EventFlags, sizes)
+    # keep event byte size if flag is set, zero it if not, so non-existing
+    # event byte results in empty string
+    items = (bool(events & f) * s for f, s in items)
+    idx = cumsum(items, 0)
+
+    manual_gas, gas, setpoint, bailout, *_ = partition(data, *idx)
+    manual_gas = to_gas(manual_gas)
+    gas = to_int(gas) if gas else None
+    setpoint = to_int(setpoint) / 100 if setpoint else None
+    bailout = to_gas(bailout)
+    return EventData(manual_gas, gas, setpoint, bailout)
 
 def model_version(data):
     """
@@ -323,21 +351,33 @@ def create_dive(header, data):
         profile=list(parse_profile(header, data)),
     )
 
-def create_sample(profile_header, sample_no, data):
+def create_sample(header, profile_header, sample_no, data):
     """
     Create Kenozooid dive profile sample record.
 
+    :param header: Dive header.
     :param profile_header: Dive profile header.
     :param sample_no: Dive profile sample number.
     :param data: Dive profile sample data.
     """
     depth = to_depth(to_int(data[:2]))
     time = sample_no * profile_header.rate
+
     events = parse_events(data)
+    assert events.events.gas is None or events.events.gas > 0
+    gas = header.gas_list[events.events.gas - 1] if events.events.gas else None
+    manual_gas = events.events.manual_gas if events.events.manual_gas else None
+
+    if __debug__ and gas:
+        logger.debug('Dive {}, gas number: {}, gas: {}'.format(
+            header.datetime, events.events.gas, gas
+        ))
+
     alarm = ('deco',) if events.alarm == 2 else None
     return kd.Sample(
         depth=depth,
         time=time,
+        gas=gas,
         alarm=alarm,
     )
 

@@ -24,9 +24,12 @@ Unit tests for parser of driver for hwOS family of OSTC dive computers.
 from cytoolz.functoolz import identity
 from datetime import datetime
 
+import kenozooid.data as kd
 from kenozooid.driver.hwos import parser
 
 import pytest
+
+DEFAULT_GAS_LIST = [kd.gas(21, 0)]
 
 def test_model_version():
     """
@@ -90,6 +93,19 @@ def test_partition():
     assert [7] == v3
     assert [8, 9] == v4
 
+def test_partition_empty():
+    """
+    Test partitioning data using indexes with empty data.
+    """
+    data = list(range(10))
+    v1, v2, v3, v4, v5 = parser.partition(data, 0, 3, 3, 7, 8)
+
+    assert [0, 1, 2] == v1
+    assert [] == v2
+    assert [3, 4, 5, 6] == v3
+    assert [7] == v4
+    assert [8, 9] == v5
+
 def test_dive_profile_sample_idx():
     """
     Test calculation of indexes of dive profile samples.
@@ -121,6 +137,7 @@ def test_create_dive():
         depth=33,
         duration=1000,
         temp=25,
+        gas_list=DEFAULT_GAS_LIST,
         avg_depth=20,
         mode=0,
     )
@@ -139,10 +156,21 @@ def test_create_sample():
     Test creating Kenozooid dive profile sample record for hwOS dive
     computer dive.
     """
+    header = parser.Header(
+        size=0,
+        datetime=datetime(2017, 1, 1),
+        depth=33,
+        duration=1000,
+        temp=25,
+        gas_list=DEFAULT_GAS_LIST,
+        avg_depth=20,
+        mode=0,
+    )
+
     p_header = parser.ProfileHeader(0, 10, [])
     data = b'\x64\x00\x82\x02'
 
-    sample = parser.create_sample(p_header, 3, data)
+    sample = parser.create_sample(header, p_header, 3, data)
     assert 0.980665 == sample.depth
     assert 30 == sample.time
     assert ('deco',) == sample.alarm
@@ -157,13 +185,14 @@ def test_parse_empty_dive_profile():
         depth=33,
         duration=1000,
         temp=25,
+        gas_list=DEFAULT_GAS_LIST,
         avg_depth=20,
         mode=0,
     )
     data = b'\x00\x00\x00\x10\x00\xfd\xfd'
     samples = parser.parse_profile(header, data)
 
-    s1, s2 = list(samples)
+    s1, s2 = samples
     assert 0 == s1.depth
     assert 0 == s1.time
 
@@ -176,31 +205,39 @@ def test_parse_events():
     """
     result = parser.parse_events(b'\x00\x00\x00\x10\x11')
     assert 0 == result.alarm
-    assert 0 == result.events
+    assert (None,) * 4 == result.events
 
     result = parser.parse_events(b'\x00\x00\x80\x01\x10\x11')
     assert 0x01 == result.alarm
-    assert 0x00 == result.events
+    assert (None,) * 4 == result.events
 
     result = parser.parse_events(b'\x00\x00\x80\x81\x02\x10\x11')
     assert 0x01 == result.alarm
-    assert 0x20 == result.events  # 0x0201 >> 4 == 0x20
+    assert (None,) * 4 == result.events
 
     result = parser.parse_events(b'\x00\x00\x80\x84\x82\03\x10\x11')
     assert 0x04 == result.alarm
-    assert 0x3020 == result.events  # 0x030204 >> 4 == 0x3020
+    assert (None,) * 4 == result.events
 
-def test_calc_events_size():
+def test_parse_event_data():
     """
-    Test calculation of size of events data.
+    Test parsing of event data.
     """
-    result = parser.calc_events_size(0b10111)
-    assert 6 == result
+    result = parser.parse_event_data(0b10111, b'\x0a\x32\x01\x6e\x15\x00')
+    assert 10 == result.manual_gas.o2
+    assert 50 == result.manual_gas.he
+    assert 1 == result.gas
+    assert 1.1 == result.setpoint
+    assert 21 == result.bailout.o2
+    assert 0 == result.bailout.he
 
-    result = parser.calc_events_size(0b10110)
-    assert 4 == result
+    result = parser.parse_event_data(0b00110, b'\x02\x6e')
+    assert 2 == result.gas
+    assert 1.1 == result.setpoint
 
-    result = parser.calc_events_size(0b10100)
-    assert 3 == result
+    result = parser.parse_event_data(0b10100, b'\x6e\x15\x00')
+    assert 1.1 == result.setpoint
+    assert 21 == result.bailout.o2
+    assert 0 == result.bailout.he
 
 # vim: sw=4:et:ai
