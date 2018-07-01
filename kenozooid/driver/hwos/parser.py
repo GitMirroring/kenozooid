@@ -157,6 +157,14 @@ def parse_events(data):
     value = to_int(v & ~0x80 for v in items)
     return Events(value & 0x07, EventFlags(value >> 4))
 
+def calc_events_size(events):
+    """
+    Calculate size of events data in a sample of dive profile.
+    """
+    sizes = 2, 1, 1, 2
+    size = sum(bool(events & f) * s for f, s in zip(EventFlags, sizes))
+    return size
+
 def model_version(data):
     """
     Get model and version information about a hwOS family OSTC dive

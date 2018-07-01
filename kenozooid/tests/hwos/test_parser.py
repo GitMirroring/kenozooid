@@ -190,4 +190,17 @@ def test_parse_events():
     assert 0x04 == result.alarm
     assert 0x3020 == result.events  # 0x030204 >> 4 == 0x3020
 
+def test_calc_events_size():
+    """
+    Test calculation of size of events data.
+    """
+    result = parser.calc_events_size(0b10111)
+    assert 6 == result
+
+    result = parser.calc_events_size(0b10110)
+    assert 4 == result
+
+    result = parser.calc_events_size(0b10100)
+    assert 3 == result
+
 # vim: sw=4:et:ai
