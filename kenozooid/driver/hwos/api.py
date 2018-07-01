@@ -100,7 +100,7 @@ class HWOSDriver:
         logger.debug('connected hwos based ostc {}'.format(port))
         yield drv
 
-@kc.inject(DataParser, id='hwos', data=[])  # data=('gas',))
+@kc.inject(DataParser, id='hwos', data=('gas',))
 class HWOSDataParser(object):
     """
     Dive data parser for hwOS dive computer.

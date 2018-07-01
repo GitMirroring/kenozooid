@@ -74,7 +74,10 @@ Raw data fetched from a hwOS family OSTC dive computer.
 
 Header = namedtuple(
     'Header',
-    ['size', 'datetime', 'depth', 'duration', 'temp', 'avg_depth', 'mode'],
+    [
+        'size', 'datetime', 'depth', 'duration', 'temp', 'gas_list',
+        'avg_depth', 'mode'
+    ],
 )
 
 ProfileHeader = namedtuple('ProfileHeader', ['size', 'rate', 'divs'])
@@ -86,6 +89,9 @@ to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
 to_depth = lambda v: v * 9.80665 / 1000
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: v / 10
+to_gas_list = lambda data: [
+    kd.gas(o2, he, depth) for o2, he, depth, _ in itz.partition(4, data)
+]
 
 class EventFlags(enum.IntFlag):
     """
@@ -141,7 +147,8 @@ def parse_profile(header, data):
     # omit shallow/surface part
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
-    yield kd.Sample(depth=0, time=0)
+    first_gas = itz.first(m for m in header.gas_list if m.depth == 0)
+    yield kd.Sample(depth=0, time=0, gas=first_gas)
     yield from samples
     yield kd.Sample(depth=0, time=header.duration + p_header.rate)
 
@@ -187,12 +194,13 @@ def parse_header(data):
     parsers = (
         identity,  # start marker
         to_int, to_timestamp, to_depth, to_duration, to_temp,
+        to_gas_list,
         # average depth, dive mode
         to_depth, identity,
         identity  # end marker
     )
-    # 5s - datetime, B - dive mode
-    fmt = '<H 7x 3s 5s H 3s h 49x H 7x B 171x H'
+    # 5s - datetime, 20s - gas list, B - dive mode
+    fmt = '<H 7x 3s 5s H 3s h 4x 20s 25x H 7x B 171x H'
     fields = header_fields(parsers, fmt, data)
     return Header._make(fields)
 
@@ -312,7 +320,7 @@ def create_dive(header, data):
         temp=ku.C2K(header.temp),
         avg_depth=header.avg_depth,
         mode=DIVE_MODES[header.mode],
-        profile=parse_profile(header, data),
+        profile=list(parse_profile(header, data)),
     )
 
 def create_sample(profile_header, sample_no, data):
