@@ -22,6 +22,6 @@ Kenozooid is software stack to support different capabilities of dive
 computers.
 """
 
-__version__ = '0.17.0'
+__version__ = '0.18.0'
 
 # vim: sw=4:et:ai
