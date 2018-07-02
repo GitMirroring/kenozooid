@@ -27,7 +27,7 @@ import operator
 import struct
 from datetime import datetime
 from functools import partial
-from itertools import takewhile
+from itertools import cycle, takewhile
 from collections import namedtuple
 from cytoolz import itertoolz as itz
 from cytoolz.functoolz import identity
@@ -67,6 +67,9 @@ DIVE_MODES = 'opencircuit', 'closedcircuit', 'opencircuit', 'apnoe'
 # - profile flag byte
 MIN_SAMPLE_SIZE = 3
 
+# size of each dive profile event
+EVENT_DATA_SIZE = 2, 1, 1, 2
+
 RawData = namedtuple('Data', ['version', 'features', 'headers', 'profiles'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
@@ -92,7 +95,7 @@ to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
 to_depth = lambda v: v * 9.80665 / 1000
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
-to_temp = lambda v: v / 10
+to_temp = lambda v: ku.C2K(v / 10)
 to_gas = lambda v: kd.gas(int(v[0]), int(v[1])) if v else None
 to_gas_list = lambda data: [
     kd.gas(o2, he, depth) for o2, he, depth, _ in itz.partition(4, data)
@@ -141,14 +144,16 @@ def parse_profile(header, data):
 
     p_header = parse_profile_header(data)
     assert p_header.size == header.size
+    ext_parsers = create_extended_data_parsers(p_header)
 
     start = len(p_header.divs) * 3 + 5
     profile = data[start:-2]
 
     idx = dive_profile_sample_idx(profile)
     samples = partition(profile, *idx)
-    samples = enumerate(samples, 1)
-    samples = (create_sample(header, p_header, k, s) for k, s in samples)
+    samples = zip(enumerate(samples, 1), ext_parsers)
+    samples = ((k, s, p) for (k, s), p in samples)  # flatten above zip
+    samples = (create_sample(header, p_header, p, k, s) for k, s, p in samples)
     # omit shallow/surface part
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
@@ -186,8 +191,7 @@ def parse_event_data(events, data):
     :param events: Event flags.
     :param data: Raw data of a sample of a dive profile.
     """
-    sizes = 2, 1, 1, 2
-    items = zip(EventFlags, sizes)
+    items = zip(EventFlags, EVENT_DATA_SIZE)
     # keep event byte size if flag is set, zero it if not, so non-existing
     # event byte results in empty string
     items = (bool(events & f) * s for f, s in items)
@@ -199,6 +203,63 @@ def parse_event_data(events, data):
     setpoint = to_int(setpoint) / 100 if setpoint else None
     bailout = to_gas(bailout)
     return EventData(manual_gas, gas, setpoint, bailout)
+
+def create_extended_data_parsers(profile_header):
+    """
+    Create iterator of parsers for dive profile extended data.
+
+    Dive profile samples contains variable amount of extended data and
+    require a specific parser.
+
+    :param profile_header: Dive profile header.
+    """
+    # determine divisors for which data will exist
+    divs = set(d.divisor for d in profile_header.divs)
+    max_div = max(divs) if divs else 0
+
+    # create parser for each sample 1..max_div
+    parsers = (
+        create_extended_data_parser(profile_header, i)
+        for i in range(1, max_div + 1)
+    )
+    # cycle all parsers
+    return cycle(parsers)
+
+def create_extended_data_parser(profile_header, sample_no):
+    """
+    Create extended data parser for a specific dive profile sample.
+
+    Divisor information is used to determine how data should be parsed for
+    given dive profile sample number.
+
+    :param profile_header: Dive profile header.
+    :param sample_no: Dive profile sample number.
+    """
+    sizes = (
+        d.size if d.divisor and sample_no % d.divisor == 0 else 0
+        for d in profile_header.divs
+    )
+    idx = list(cumsum(sizes, 0))
+
+    div_type_parser = {
+        0: lambda v: to_temp(struct.unpack('<h', v)[0]),
+        1: partial(struct.unpack, '<BB'),
+        2: lambda v: None,
+        3: lambda v: None,
+        4: lambda v: None,
+        5: lambda v: None,
+        6: lambda v: None,
+    }
+    # determine parser for each divisor type
+    parsers = [div_type_parser[d.type] for d in profile_header.divs]
+
+    def parser(data):
+        # split data into extended information items
+        items = partition(data, *idx)
+        # parse each extended information item
+        return tuple(f(v) if v else None for f, v in zip(parsers, items))
+
+    return parser
 
 def model_version(data):
     """
@@ -345,18 +406,19 @@ def create_dive(header, data):
         datetime=header.datetime,
         depth=header.depth,
         duration=header.duration,
-        temp=ku.C2K(header.temp),
+        temp=header.temp,
         avg_depth=header.avg_depth,
         mode=DIVE_MODES[header.mode],
         profile=list(parse_profile(header, data)),
     )
 
-def create_sample(header, profile_header, sample_no, data):
+def create_sample(header, profile_header, ext_parser, sample_no, data):
     """
     Create Kenozooid dive profile sample record.
 
     :param header: Dive header.
     :param profile_header: Dive profile header.
+    :param ext_parser: Extended information parser.
     :param sample_no: Dive profile sample number.
     :param data: Dive profile sample data.
     """
@@ -368,6 +430,13 @@ def create_sample(header, profile_header, sample_no, data):
     gas = header.gas_list[events.events.gas - 1] if events.events.gas else None
     manual_gas = events.events.manual_gas if events.events.manual_gas else None
 
+    start = sum(bool(v) * s for v, s in zip(events.events, EVENT_DATA_SIZE))
+    start += MIN_SAMPLE_SIZE  # include depth and profile byte
+
+    # parse extended information
+    temp, deco, *_ = ext_parser(data[start:])
+    deco_depth, deco_time = deco if deco and deco[0] else (None, None)
+
     if __debug__ and gas:
         logger.debug('Dive {}, gas number: {}, gas: {}'.format(
             header.datetime, events.events.gas, gas
@@ -377,8 +446,11 @@ def create_sample(header, profile_header, sample_no, data):
     return kd.Sample(
         depth=depth,
         time=time,
-        gas=gas,
+        temp=temp,
+        deco_time=deco_time,
+        deco_depth=deco_depth,
         alarm=alarm,
+        gas=gas,
     )
 
 # vim: sw=4:et:ai

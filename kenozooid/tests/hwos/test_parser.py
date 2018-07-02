@@ -136,7 +136,7 @@ def test_create_dive():
         datetime=datetime(2017, 1, 1),
         depth=33,
         duration=1000,
-        temp=25,
+        temp=298.15,
         gas_list=DEFAULT_GAS_LIST,
         avg_depth=20,
         mode=0,
@@ -170,10 +170,16 @@ def test_create_sample():
     p_header = parser.ProfileHeader(0, 10, [])
     data = b'\x64\x00\x82\x02'
 
-    sample = parser.create_sample(header, p_header, 3, data)
+    # set temp to 285K and deco info to 12m for 3min
+    ext_parser = lambda v: (285, (12, 3)) +  (None,) * 5
+
+    sample = parser.create_sample(header, p_header, ext_parser, 3, data)
     assert 0.980665 == sample.depth
     assert 30 == sample.time
     assert ('deco',) == sample.alarm
+    assert 285 == sample.temp
+    assert 12 == sample.deco_depth
+    assert 3 == sample.deco_time
 
 def test_parse_empty_dive_profile():
     """
