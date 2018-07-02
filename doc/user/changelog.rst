@@ -1,5 +1,10 @@
 Changelog
 =========
+Kenozooid 0.19.0
+----------------
+- parse dive profile sample temperature and decompression information with
+  the driver for hwOS family OSTC dive computers
+
 Kenozooid 0.18.0
 ----------------
 - parse gas mix information when processing dive data with the driver for
