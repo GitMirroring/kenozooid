@@ -4,6 +4,9 @@ Kenozooid 0.19.0
 ----------------
 - parse dive profile sample temperature and decompression information with
   the driver for hwOS family OSTC dive computers
+- parse maximum depth of a dive without salinity and gravitational
+  acceleration with the driver for hwOS family OSTC computer as it is
+  stored in dive header data as already converted value
 
 Kenozooid 0.18.0
 ----------------
