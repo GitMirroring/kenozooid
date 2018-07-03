@@ -73,6 +73,12 @@ EVENT_DATA_SIZE = 2, 1, 1, 2
 # value of first gas mix type as stored in dive header
 GAS_TYPE_FIRST = 1
 
+# simple gas mix binary data unpacker: o2 and he values
+UNPACK_GAS_MIX = struct.Struct('<BB').unpack
+
+# decompression data binary data unpacker: deco depth and deco time
+UNPACK_DECO = struct.Struct('<BB').unpack
+
 RawData = namedtuple('Data', ['version', 'features', 'headers', 'profiles'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
@@ -100,7 +106,8 @@ to_depth_adj = lambda v: v * 9.80665 / 1000  # TODO: use salinity
 to_depth = lambda v: v / 100
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: ku.C2K(v / 10)
-to_gas = lambda v: kd.gas(int(v[0]), int(v[1])) if v else None
+to_gas = lambda v: kd.gas(v[0], v[1])
+# note: the gas type is needed to determine first gas of a dive
 to_gas_list = lambda data: [
     (kd.gas(o2, he, depth), type)
     for o2, he, depth, type in itz.partition(4, data)
@@ -204,10 +211,10 @@ def parse_event_data(events, data):
     idx = cumsum(items, 0)
 
     manual_gas, gas, setpoint, bailout, *_ = partition(data, *idx)
-    manual_gas = to_gas(manual_gas)
+    manual_gas = to_gas(UNPACK_GAS_MIX(manual_gas)) if manual_gas else None
     gas = to_int(gas) if gas else None
     setpoint = to_int(setpoint) / 100 if setpoint else None
-    bailout = to_gas(bailout)
+    bailout = to_gas(UNPACK_GAS_MIX(bailout)) if bailout else None
     return EventData(manual_gas, gas, setpoint, bailout)
 
 def create_extended_data_parsers(profile_header):
@@ -249,7 +256,7 @@ def create_extended_data_parser(profile_header, sample_no):
 
     div_type_parser = {
         0: lambda v: to_temp(struct.unpack('<h', v)[0]),
-        1: partial(struct.unpack, '<BB'),
+        1: UNPACK_DECO,
         2: lambda v: None,
         3: lambda v: None,
         4: lambda v: None,
