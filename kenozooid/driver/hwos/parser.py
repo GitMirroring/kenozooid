@@ -70,6 +70,9 @@ MIN_SAMPLE_SIZE = 3
 # size of each dive profile event
 EVENT_DATA_SIZE = 2, 1, 1, 2
 
+# value of first gas mix type as stored in dive header
+GAS_TYPE_FIRST = 1
+
 RawData = namedtuple('Data', ['version', 'features', 'headers', 'profiles'])
 RawData.__doc__ = """
 Raw data fetched from a hwOS family OSTC dive computer.
@@ -99,7 +102,8 @@ to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: ku.C2K(v / 10)
 to_gas = lambda v: kd.gas(int(v[0]), int(v[1])) if v else None
 to_gas_list = lambda data: [
-    kd.gas(o2, he, depth) for o2, he, depth, _ in itz.partition(4, data)
+    (kd.gas(o2, he, depth), type)
+    for o2, he, depth, type in itz.partition(4, data)
 ]
 
 class EventFlags(enum.IntFlag):
@@ -159,7 +163,8 @@ def parse_profile(header, data):
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
     assert header.gas_list
-    first_gas = itz.first(m for m in header.gas_list if m.depth == 0)
+    gas_mixes = (m for m, t in header.gas_list if t == GAS_TYPE_FIRST)
+    first_gas = next(gas_mixes, None)
     assert first_gas is not None
 
     yield kd.Sample(depth=0, time=0, gas=first_gas)
@@ -427,9 +432,13 @@ def create_sample(header, profile_header, ext_parser, sample_no, data):
     time = sample_no * profile_header.rate
 
     events = parse_events(data)
-    assert events.events.gas is None or events.events.gas > 0
-    gas = header.gas_list[events.events.gas - 1] if events.events.gas else None
-    manual_gas = events.events.manual_gas if events.events.manual_gas else None
+
+    gas_no = events.events.gas
+    assert gas_no is None or gas_no > 0
+    gas = header.gas_list[gas_no - 1][0] if events.events.gas else None
+    # probably not possible, but overwrite current gas mix with the mix set
+    # manually
+    gas = events.events.manual_gas if events.events.manual_gas else gas
 
     start = sum(bool(v) * s for v, s in zip(events.events, EVENT_DATA_SIZE))
     start += MIN_SAMPLE_SIZE  # include depth and profile byte

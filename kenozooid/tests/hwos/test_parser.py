@@ -29,7 +29,7 @@ from kenozooid.driver.hwos import parser
 
 import pytest
 
-DEFAULT_GAS_LIST = [kd.gas(21, 0)]
+DEFAULT_GAS_LIST = [(kd.gas(21, 0), parser.GAS_TYPE_FIRST)]
 
 def test_model_version():
     """
