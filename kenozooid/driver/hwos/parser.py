@@ -93,7 +93,8 @@ EventData = namedtuple(
 
 to_int = partial(int.from_bytes, byteorder='little', signed=False)
 to_timestamp = lambda v: datetime(v[0] + 2000, *v[1:])
-to_depth = lambda v: v * 9.80665 / 1000
+to_depth_adj = lambda v: v * 9.80665 / 1000  # TODO: use salinity
+to_depth = lambda v: v / 100
 to_duration = lambda v: to_int(v[:2]) * 60 + int(v[2])
 to_temp = lambda v: ku.C2K(v / 10)
 to_gas = lambda v: kd.gas(int(v[0]), int(v[1])) if v else None
@@ -422,7 +423,7 @@ def create_sample(header, profile_header, ext_parser, sample_no, data):
     :param sample_no: Dive profile sample number.
     :param data: Dive profile sample data.
     """
-    depth = to_depth(to_int(data[:2]))
+    depth = to_depth_adj(to_int(data[:2]))
     time = sample_no * profile_header.rate
 
     events = parse_events(data)
