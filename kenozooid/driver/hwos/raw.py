@@ -35,7 +35,6 @@ async def read_data(drv):
 
     .. seealso:: `HWOSDataParser.dump`
     """
-    await drv.connect()
     try:
         await drv.start()
         data = [await drv.read_data(b, n) for b, n in COMMANDS]
@@ -49,7 +48,7 @@ async def read_data(drv):
 
         return b''.join(data)
     finally:
-        await drv.close()
+        await drv.stop()
 
 async def dive_profiles(drv, headers):
     """

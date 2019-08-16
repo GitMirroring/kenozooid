@@ -70,6 +70,9 @@ MIN_SAMPLE_SIZE = 3
 # size of each dive profile event
 EVENT_DATA_SIZE = 2, 1, 1, 2
 
+# value for disabled gas
+GAS_TYPE_DISABLED = 0
+
 # value of first gas mix type as stored in dive header
 GAS_TYPE_FIRST = 1
 
@@ -169,14 +172,30 @@ def parse_profile(header, data):
     # omit shallow/surface part
     samples = takewhile(lambda s: s.time <= header.duration, samples)
 
-    assert header.gas_list
-    gas_mixes = (m for m, t in header.gas_list if t == GAS_TYPE_FIRST)
-    first_gas = next(gas_mixes, None)
-    assert first_gas is not None
+    first_gas = get_first_gas(header)
 
     yield kd.Sample(depth=0, time=0, gas=first_gas)
     yield from samples
     yield kd.Sample(depth=0, time=header.duration + p_header.rate)
+
+def get_first_gas(header):
+    """
+    Get first gas from dive header.
+
+    If there is no first gas configured, then pick first non-disabled gas.
+    """
+    assert header.gas_list
+    gas_mixes = (m for m, t in header.gas_list if t == GAS_TYPE_FIRST)
+    first_gas = next(gas_mixes, None)
+    if first_gas is None:
+        logger.warning(
+            'Dive {}, no first gas, picking first non-disabled'
+            .format(header.datetime)
+        )
+        gas_mixes = (m for m, t in header.gas_list if t != GAS_TYPE_DISABLED)
+        first_gas = next(gas_mixes, None)
+    assert first_gas is not None
+    return first_gas
 
 def parse_events(data):
     """

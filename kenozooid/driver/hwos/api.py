@@ -42,9 +42,6 @@ class HWOSDriver:
     def __init__(self, port):
         self._device = btzen.Serial(port)
 
-    async def connect(self):
-        await self._device.connect()
-
     async def start(self):
         await self._device.write(b'\xbb')
         value = await self._device.read(2)
@@ -83,9 +80,8 @@ class HWOSDriver:
         assert data[-1:] == b'\x4d'
         return data[:-1]
 
-    async def close(self):
+    async def stop(self):
         await self._device.write(b'\xff')
-        self._device.close()
 
     @staticmethod
     def scan(port=None):
@@ -97,7 +93,7 @@ class HWOSDriver:
         :param port: Bluetooth MAC address of a dive computer.
         """
         drv = HWOSDriver(port)
-        logger.debug('connected hwos based ostc {}'.format(port))
+        logger.debug('hwos based ostc driver for {}'.format(port))
         yield drv
 
 @kc.inject(DataParser, id='hwos', data=('gas',))
@@ -117,8 +113,20 @@ class HWOSDataParser(object):
         Download hwOS based dive computer raw data.
         """
         loop = asyncio.get_event_loop()
-        data = loop.run_until_complete(read_data(self.driver))
-        return data
+        manager = btzen.ConnectionManager()
+        try:
+            manager.add(self.driver._device)
+
+            task = asyncio.wait(
+                [manager, read_data(self.driver)],
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            done, _ = loop.run_until_complete(task)
+            assert len(done) == 1
+            data = done.pop().result()
+            return data
+        finally:
+            manager.close()
 
     def version(self, data):
         data = parser.raw_data(data)
