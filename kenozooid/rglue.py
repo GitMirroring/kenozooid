@@ -21,7 +21,6 @@ rpy integration functions.
 """
 
 from functools import partial
-from collections import OrderedDict
 import itertools
 
 import rpy2.robjects as ro
@@ -57,7 +56,7 @@ def df(cols, vf, data):
      data
         Iterable of data frame rows (not columns).
     """
-    od = OrderedDict((n, f(d)) for n, f, d in zip(cols, vf, zip(*data)))
+    od = {n: f(d) for n, f, d in zip(cols, vf, zip(*data))}
     return ro.DataFrame(od)
 
 
@@ -66,7 +65,7 @@ def dives_df(dives):
     Create R data frame for dives using rpy interface.
     """
     cols = 'number', 'datetime', 'depth', 'duration', 'temp', 'avg_depth'
-    vf = int_vec, str_vec, float_vec, float_vec, float_vec, float_vec
+    vf = int_vec, dt_vec, float_vec, float_vec, float_vec, float_vec
     return df(cols, vf, dives)
 
 
@@ -117,5 +116,6 @@ bool_vec = partial(_vec, ro.BoolVector, ro.NA_Logical)
 float_vec = partial(_vec, ro.FloatVector, ro.NA_Real)
 int_vec = partial(_vec, ro.IntVector, ro.NA_Integer)
 str_vec = partial(_vec, ro.StrVector, ro.NA_Character)
+dt_vec = partial(_vec, ro.POSIXct.sexp_from_datetime, ro.NULL)
 
 # vim: sw=4:et:ai

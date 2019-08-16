@@ -20,8 +20,8 @@
 rpy integration functions tests.
 """
 
+import math
 from datetime import datetime
-import unittest
 
 import rpy2.robjects as ro
 R = ro.r
@@ -30,28 +30,23 @@ from kenozooid.rglue import _vec, bool_vec, float_vec, str_vec, int_vec, df, \
     dives_df, dive_profiles_df, inject_dive_data
 import kenozooid.data as kd
 
-class FloatVectorTestCase(unittest.TestCase):
+import unittest
+
+def test_float_vec():
     """
-    Float vector tests.
+    Test creation of float vector.
     """
-    def test_vec(self):
-        """
-        Test creation of float vector
-        """
-        t = (1.0, 2.0, 3.0)
-        v = float_vec(t)
-        self.assertEqual(t, tuple(v))
+    t = (1.0, 2.0, 3.0)
+    v = float_vec(t)
+    assert t == tuple(v)
 
-
-    def test_na_vec(self):
-        """
-        Test creation of float vector with None values
-        """
-        t = (1.0, 2.0, None, 4.0)
-        v = float_vec(t)
-        e = (1.0, 2.0, ro.NA_Real, 4.0)
-        self.assertEqual(e, tuple(v))
-
+def test_float_vec_na():
+    """
+    Test creation of float vector with None values.
+    """
+    t = (1.0, 2.0, None, 4.0)
+    v = float_vec(t)
+    assert math.isnan(v[2])
 
 
 class BoolVectorTestCase(unittest.TestCase):
@@ -168,7 +163,9 @@ class DiveDataInjectTestCase(unittest.TestCase):
         self.assertEqual(6, d_df.ncol)
         self.assertEqual((31.0, 32.0, 33.0), tuple(d_df[2]))
         self.assertEqual((2010, 2020, 2030), tuple(d_df[3]))
-        self.assertEqual((12, 14, ro.NA_Real), tuple(d_df[4]))
+
+        assert (12, 14) == tuple(d_df[4][:2])
+        assert math.isnan(d_df[4][2])
 
         p_df = ro.globalenv['kz.profiles']
 
@@ -195,14 +192,12 @@ def test_dives_df():
 
     assert (1, 2, 3) == tuple(d[0])
 
-    expected = (
-        '2011-10-11 00:00:00',
-        '2011-10-12 00:00:00',
-        '2011-10-13 00:00:00',
-    )
+    expected = (1318291200.0, 1318377600.0, 1318464000.0)
     assert expected == tuple(d[1])
     assert (31.0, 32.0, 33.0) == tuple(d[2])
     assert (2010, 2020, 2030) == tuple(d[3])
-    assert (12, 14, ro.NA_Real) == tuple(d[4])
+
+    assert (12, 14) == tuple(d[4][:2])
+    assert math.isnan(d[4][2])
 
 # vim: sw=4:et:ai
