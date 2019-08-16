@@ -40,7 +40,7 @@ class FloatVectorTestCase(unittest.TestCase):
         """
         t = (1.0, 2.0, 3.0)
         v = float_vec(t)
-        self.assertEquals(t, tuple(v))
+        self.assertEqual(t, tuple(v))
 
 
     def test_na_vec(self):
@@ -50,7 +50,7 @@ class FloatVectorTestCase(unittest.TestCase):
         t = (1.0, 2.0, None, 4.0)
         v = float_vec(t)
         e = (1.0, 2.0, ro.NA_Real, 4.0)
-        self.assertEquals(e, tuple(v))
+        self.assertEqual(e, tuple(v))
 
 
 
@@ -64,7 +64,7 @@ class BoolVectorTestCase(unittest.TestCase):
         """
         t = (True, True, False)
         v = bool_vec(t)
-        self.assertEquals(t, tuple(v))
+        self.assertEqual(t, tuple(v))
 
 
     def test_na_vec(self):
@@ -73,7 +73,7 @@ class BoolVectorTestCase(unittest.TestCase):
         """
         t = (False, True, None, False)
         v = bool_vec(t)
-        self.assertEquals((False, True, ro.NA_Logical, False), tuple(v))
+        self.assertEqual((False, True, ro.NA_Logical, False), tuple(v))
 
 
 class DataFrameTestCase(unittest.TestCase):
@@ -89,8 +89,8 @@ class DataFrameTestCase(unittest.TestCase):
         r3 = (4, None)
         d = df(('a', 'b'), (float_vec, bool_vec), iter((r1, r2, r3)))
         # check columns
-        self.assertEquals((1.0, 2.0, 4.0), tuple(d[0]))
-        self.assertEquals((True, False, ro.NA_Logical), tuple(d[1]))
+        self.assertEqual((1.0, 2.0, 4.0), tuple(d[0]))
+        self.assertEqual((True, False, ro.NA_Logical), tuple(d[1]))
 
 
 
@@ -123,12 +123,12 @@ class DiveDataInjectTestCase(unittest.TestCase):
         d2 = kd.Dive(profile=p2)
         d3 = kd.Dive(profile=p3)
         d = dive_profiles_df((d1, d2, d3))
-        self.assertEquals(11, d.nrow)
-        self.assertEquals(13, d.ncol)
-        self.assertEquals((1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3), tuple(d[0]))
-        self.assertEquals((10.0, 20.0, 10.0, 10.0, 20.0, 10.0, 10.0, 20.0,
+        self.assertEqual(11, d.nrow)
+        self.assertEqual(13, d.ncol)
+        self.assertEqual((1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3), tuple(d[0]))
+        self.assertEqual((10.0, 20.0, 10.0, 10.0, 20.0, 10.0, 10.0, 20.0,
             12.0, 11.0, 10.0), tuple(d[1]))
-        self.assertEquals((0, 10, 20, 1, 11, 21, 2, 12, 22, 23, 25), tuple(d[2]))
+        self.assertEqual((0, 10, 20, 1, 11, 21, 2, 12, 22, 23, 25), tuple(d[2]))
 
 
     def test_dive_data_injection(self):
@@ -164,20 +164,20 @@ class DiveDataInjectTestCase(unittest.TestCase):
 
         d_df = ro.globalenv['kz.dives']
 
-        self.assertEquals(3, d_df.nrow)
-        self.assertEquals(6, d_df.ncol)
-        self.assertEquals((31.0, 32.0, 33.0), tuple(d_df[2]))
-        self.assertEquals((2010, 2020, 2030), tuple(d_df[3]))
-        self.assertEquals((12, 14, ro.NA_Real), tuple(d_df[4]))
+        self.assertEqual(3, d_df.nrow)
+        self.assertEqual(6, d_df.ncol)
+        self.assertEqual((31.0, 32.0, 33.0), tuple(d_df[2]))
+        self.assertEqual((2010, 2020, 2030), tuple(d_df[3]))
+        self.assertEqual((12, 14, ro.NA_Real), tuple(d_df[4]))
 
         p_df = ro.globalenv['kz.profiles']
 
-        self.assertEquals(11, p_df.nrow)
-        self.assertEquals(13, p_df.ncol)
-        self.assertEquals((1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3), tuple(p_df[0]))
-        self.assertEquals((10.0, 20.0, 10.0, 10.0, 20.0, 10.0, 10.0, 20.0,
+        self.assertEqual(11, p_df.nrow)
+        self.assertEqual(13, p_df.ncol)
+        self.assertEqual((1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3), tuple(p_df[0]))
+        self.assertEqual((10.0, 20.0, 10.0, 10.0, 20.0, 10.0, 10.0, 20.0,
             12.0, 11.0, 10.0), tuple(p_df[1]))
-        self.assertEquals((0, 10, 20, 1, 11, 21, 2, 12, 22, 23, 25),
+        self.assertEqual((0, 10, 20, 1, 11, 21, 2, 12, 22, 23, 25),
                 tuple(p_df[2]))
 
 def test_dives_df():

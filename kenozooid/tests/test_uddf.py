@@ -293,7 +293,7 @@ class FindDataTestCase(unittest.TestCase):
         f = BytesIO(xml)
         nodes = query(et.parse(f), **data)
         node = nodes[0]
-        self.assertEquals(expected, node.get('id'), nodes)
+        self.assertEqual(expected, node.get('id'), nodes)
 
 
     def test_xp_first(self):
@@ -336,14 +336,14 @@ class FindDataTestCase(unittest.TestCase):
         f = BytesIO(UDDF_PROFILE)
         node = next(ku.find(f, '//uddf:dive[1]'))
         dive = ku.dive_data(node)
-        self.assertEquals(301, dive.number)
-        self.assertEquals(datetime(2009, 9, 19, 13, 10, 23), dive.datetime)
-        self.assertEquals(20, dive.duration)
-        self.assertEquals(30.2, dive.depth)
-        self.assertEquals(251.4, dive.temp)
-        self.assertEquals(10.1, dive.avg_depth)
-        self.assertEquals('opencircuit', dive.mode)
-        self.assertEquals(3, len(list(dive.profile)))
+        self.assertEqual(301, dive.number)
+        self.assertEqual(datetime(2009, 9, 19, 13, 10, 23), dive.datetime)
+        self.assertEqual(20, dive.duration)
+        self.assertEqual(30.2, dive.depth)
+        self.assertEqual(251.4, dive.temp)
+        self.assertEqual(10.1, dive.avg_depth)
+        self.assertEqual('opencircuit', dive.mode)
+        self.assertEqual(3, len(list(dive.profile)))
 
 
     def test_profile_data(self):
@@ -353,12 +353,12 @@ class FindDataTestCase(unittest.TestCase):
         f = BytesIO(UDDF_PROFILE)
         node = next(ku.find(f, '//uddf:dive[2]'))
         profile = list(ku.dive_profile(node))
-        self.assertEquals(4, len(profile))
+        self.assertEqual(4, len(profile))
 
-        self.assertEquals(kd.Sample(depth=2.61, time=0, temp=296.73), profile[0])
-        self.assertEquals(kd.Sample(depth=4.18, time=10), profile[1])
-        self.assertEquals(kd.Sample(depth=6.25, time=20), profile[2])
-        self.assertEquals(kd.Sample(depth=8.32, time=30, temp=297.26), profile[3])
+        self.assertEqual(kd.Sample(depth=2.61, time=0, temp=296.73), profile[0])
+        self.assertEqual(kd.Sample(depth=4.18, time=10), profile[1])
+        self.assertEqual(kd.Sample(depth=6.25, time=20), profile[2])
+        self.assertEqual(kd.Sample(depth=8.32, time=30, temp=297.26), profile[3])
 
 
     def test_dump_data(self):
@@ -373,7 +373,7 @@ class FindDataTestCase(unittest.TestCase):
                 'OSTC',
                 datetime(2010, 11, 7, 21, 13, 24),
                 b'01234567890abcdef')
-        self.assertEquals(expected, dump)
+        self.assertEqual(expected, dump)
 
 
     def test_dump_data_decode(self):
@@ -382,7 +382,7 @@ class FindDataTestCase(unittest.TestCase):
         """
         data = 'QlpoOTFBWSZTWZdWXlwAAAAJAH/gPwAgACKMmAAUwAE0xwH5Gis6xNXmi7kinChIS6svLgA='
         s = ku._dump_decode(data)
-        self.assertEquals(b'01234567890abcdef', s)
+        self.assertEqual(b'01234567890abcdef', s)
 
 
     def test_site_data(self):
@@ -393,7 +393,7 @@ class FindDataTestCase(unittest.TestCase):
         node = next(ku.find(f, '//uddf:site[1]'))
         site = ku.site_data(node)
         expected = ('markgraf', 'SMS Markgraf', 'Scapa Flow', None, None)
-        self.assertEquals(expected, site)
+        self.assertEqual(expected, site)
 
 
     def test_buddy_query(self):
@@ -438,8 +438,8 @@ class FindDataTestCase(unittest.TestCase):
 <uddf xmlns="http://www.streit.cc/uddf/3.1/" version="3.1.0">
 </uddf>
 """
-        self.assertEquals((3, 0), ku.get_version(BytesIO(s1)))
-        self.assertEquals((3, 1), ku.get_version(BytesIO(s2)))
+        self.assertEqual((3, 0), ku.get_version(BytesIO(s1)))
+        self.assertEqual((3, 1), ku.get_version(BytesIO(s2)))
 
 
 
@@ -454,11 +454,11 @@ class CreateDataTestCase(unittest.TestCase):
         now = datetime.now()
 
         doc = ku.create(datetime=now)
-        self.assertEquals('3.2.0', doc.get('version'))
+        self.assertEqual('3.2.0', doc.get('version'))
 
         q = '//uddf:generator/uddf:datetime/text()'
         dt = ku.xp_first(doc, q)
-        self.assertEquals(ku.FMT_DT(now), dt)
+        self.assertEqual(ku.FMT_DT(now), dt)
 
 
     def test_set_data(self):
@@ -475,32 +475,32 @@ class CreateDataTestCase(unittest.TestCase):
         sd = et.tostring(doc)
 
         divers = doc.xpath('//diver')
-        self.assertEquals(1, len(divers), sd)
+        self.assertEqual(1, len(divers), sd)
         self.assertTrue(divers[0].text is None, sd)
 
         fnames = doc.xpath('//firstname/text()')
-        self.assertEquals(1, len(fnames), sd)
-        self.assertEquals('A', fnames[0], sd)
+        self.assertEqual(1, len(fnames), sd)
+        self.assertEqual('A', fnames[0], sd)
 
         lnames = doc.xpath('//lastname/text()')
-        self.assertEquals(1, len(lnames), sd)
-        self.assertEquals('B', lnames[0], sd)
+        self.assertEqual(1, len(lnames), sd)
+        self.assertEqual('B', lnames[0], sd)
 
         # create first name but not last name
         ku.set_data(doc, fq, fname='X')
         sd = et.tostring(doc)
 
         divers = doc.xpath('//diver')
-        self.assertEquals(1, len(divers), sd)
+        self.assertEqual(1, len(divers), sd)
         self.assertTrue(divers[0].text is None, sd)
 
         fnames = doc.xpath('//firstname/text()')
-        self.assertEquals(2, len(fnames), sd)
-        self.assertEquals(['A', 'X'], fnames, sd)
+        self.assertEqual(2, len(fnames), sd)
+        self.assertEqual(['A', 'X'], fnames, sd)
 
         lnames = doc.xpath('//lastname/text()')
-        self.assertEquals(1, len(lnames), sd)
-        self.assertEquals('B', lnames[0], sd)
+        self.assertEqual(1, len(lnames), sd)
+        self.assertEqual('B', lnames[0], sd)
 
 
     def test_create_data_list(self):
@@ -517,48 +517,48 @@ class CreateDataTestCase(unittest.TestCase):
         sd = et.tostring(doc)
 
         divers = doc.xpath('//diver')
-        self.assertEquals(1, len(divers), sd)
+        self.assertEqual(1, len(divers), sd)
         self.assertTrue(divers[0].text is None, sd)
 
         fnames = doc.xpath('//firstname/text()')
-        self.assertEquals(1, len(fnames), sd)
-        self.assertEquals('A', fnames[0], sd)
+        self.assertEqual(1, len(fnames), sd)
+        self.assertEqual('A', fnames[0], sd)
 
         lnames = doc.xpath('//lastname/text()')
-        self.assertEquals(1, len(lnames), sd)
-        self.assertEquals('B', lnames[0], sd)
+        self.assertEqual(1, len(lnames), sd)
+        self.assertEqual('B', lnames[0], sd)
 
         streets = doc.xpath('//street/text()')
-        self.assertEquals(1, len(streets), sd)
-        self.assertEquals('X', streets[0], sd)
+        self.assertEqual(1, len(streets), sd)
+        self.assertEqual('X', streets[0], sd)
 
         cities = doc.xpath('//city/text()')
-        self.assertEquals(1, len(cities), sd)
-        self.assertEquals('Y', cities[0], sd)
+        self.assertEqual(1, len(cities), sd)
+        self.assertEqual('Y', cities[0], sd)
 
         # create first name but no last name nor address
         ku.set_data(doc, fq, name=['A1'])
         sd = et.tostring(doc)
 
         divers = doc.xpath('//diver')
-        self.assertEquals(1, len(divers), sd)
+        self.assertEqual(1, len(divers), sd)
         self.assertTrue(divers[0].text is None, sd)
 
         fnames = doc.xpath('//firstname/text()')
-        self.assertEquals(2, len(fnames), sd)
-        self.assertEquals(['A', 'A1'], fnames, sd)
+        self.assertEqual(2, len(fnames), sd)
+        self.assertEqual(['A', 'A1'], fnames, sd)
 
         lnames = doc.xpath('//lastname/text()')
-        self.assertEquals(1, len(lnames), sd)
-        self.assertEquals('B', lnames[0], sd)
+        self.assertEqual(1, len(lnames), sd)
+        self.assertEqual('B', lnames[0], sd)
 
         streets = doc.xpath('//street/text()')
-        self.assertEquals(1, len(streets), sd)
-        self.assertEquals('X', streets[0], sd)
+        self.assertEqual(1, len(streets), sd)
+        self.assertEqual('X', streets[0], sd)
 
         cities = doc.xpath('//city/text()')
-        self.assertEquals(1, len(cities), sd)
-        self.assertEquals('Y', cities[0], sd)
+        self.assertEqual(1, len(cities), sd)
+        self.assertEqual('Y', cities[0], sd)
 
 
     def test_create_attr_data(self):
@@ -574,31 +574,31 @@ class CreateDataTestCase(unittest.TestCase):
         sd = et.tostring(doc)
 
         divers = doc.xpath('//diver')
-        self.assertEquals(2, len(divers), sd)
+        self.assertEqual(2, len(divers), sd)
         self.assertTrue(divers[0].text is None, sd)
         self.assertTrue(divers[1].text is None, sd)
 
         fnames = doc.xpath('//diver/@fn')
-        self.assertEquals(1, len(fnames), sd)
-        self.assertEquals('A1', fnames[0], sd)
+        self.assertEqual(1, len(fnames), sd)
+        self.assertEqual('A1', fnames[0], sd)
 
         lnames = doc.xpath('//diver/@ln')
-        self.assertEquals(1, len(lnames), sd)
-        self.assertEquals('B1', lnames[0], sd)
+        self.assertEqual(1, len(lnames), sd)
+        self.assertEqual('B1', lnames[0], sd)
 
         ku.set_data(doc, fq, fname='A2', lname='B2')
         sd = et.tostring(doc)
 
         divers = doc.xpath('//diver')
-        self.assertEquals(3, len(divers), sd)
+        self.assertEqual(3, len(divers), sd)
 
         fnames = doc.xpath('//diver/@fn')
-        self.assertEquals(2, len(fnames), sd)
-        self.assertEquals(['A1', 'A2'], fnames, sd)
+        self.assertEqual(2, len(fnames), sd)
+        self.assertEqual(['A1', 'A2'], fnames, sd)
 
         lnames = doc.xpath('//diver/@ln')
-        self.assertEquals(2, len(lnames), sd)
-        self.assertEquals(['B1', 'B2'], lnames, sd)
+        self.assertEqual(2, len(lnames), sd)
+        self.assertEqual(['B1', 'B2'], lnames, sd)
 
 
     def test_create_attr_list_data(self):
@@ -613,9 +613,9 @@ class CreateDataTestCase(unittest.TestCase):
         sd = et.tostring(doc)
 
         links = doc.xpath('//link')
-        self.assertEquals(2, len(links), sd)
-        self.assertEquals('A1', links[0].get('ref'), sd)
-        self.assertEquals('A2', links[1].get('ref'), sd)
+        self.assertEqual(2, len(links), sd)
+        self.assertEqual('A1', links[0].get('ref'), sd)
+        self.assertEqual('A2', links[1].get('ref'), sd)
 
 
     def test_create_attr_list_data_reuse(self):
@@ -632,13 +632,13 @@ class CreateDataTestCase(unittest.TestCase):
         sd = et.tostring(doc)
 
         t = doc.xpath('//t')
-        self.assertEquals(3, len(t), sd)
-        self.assertEquals('1', t[0].get('a'), sd)
-        self.assertEquals('2', t[0].get('b'), sd)
-        self.assertEquals('A1', t[1].get('a'), sd)
-        self.assertEquals('A2', t[1].get('b'), sd)
-        self.assertEquals('A3', t[2].get('a'), sd)
-        self.assertEquals('A4', t[2].get('b'), sd)
+        self.assertEqual(3, len(t), sd)
+        self.assertEqual('1', t[0].get('a'), sd)
+        self.assertEqual('2', t[0].get('b'), sd)
+        self.assertEqual('A1', t[1].get('a'), sd)
+        self.assertEqual('A2', t[1].get('b'), sd)
+        self.assertEqual('A3', t[2].get('a'), sd)
+        self.assertEqual('A4', t[2].get('b'), sd)
 
 
     def test_create_node(self):
@@ -651,21 +651,21 @@ class CreateDataTestCase(unittest.TestCase):
         tq = et.XPath('//test')
 
         d, t = ku.create_node('diver/test')
-        self.assertEquals('diver', d.tag)
-        self.assertEquals('test', t.tag)
+        self.assertEqual('diver', d.tag)
+        self.assertEqual('test', t.tag)
 
         *_, = ku.create_node('diver/test', parent=doc)
         sd = et.tostring(doc, pretty_print=True)
-        self.assertEquals(1, len(dq(doc)), sd)
-        self.assertEquals(1, len(tq(doc)), sd)
+        self.assertEqual(1, len(dq(doc)), sd)
+        self.assertEqual(1, len(tq(doc)), sd)
 
         *_, = ku.create_node('diver/test', parent=doc)
         sd = et.tostring(doc, pretty_print=True)
-        self.assertEquals(1, len(dq(doc)), sd)
-        self.assertEquals(2, len(tq(doc)), sd)
+        self.assertEqual(1, len(dq(doc)), sd)
+        self.assertEqual(2, len(tq(doc)), sd)
 
         # verify the parent order
-        self.assertEquals(['a', 'diver', 'b'],
+        self.assertEqual(['a', 'diver', 'b'],
             [n.tag for n in doc.getchildren()])
 
 
@@ -682,13 +682,13 @@ class CreateDataTestCase(unittest.TestCase):
         d, t = ku.create_node('diver/test1', parent=doc, append=False)
         sd = et.tostring(doc, pretty_print=True)
 
-        self.assertEquals(1, len(dq(doc)), sd)
+        self.assertEqual(1, len(dq(doc)), sd)
 
         nodes = tq(doc)
-        self.assertEquals(2, len(nodes), sd)
+        self.assertEqual(2, len(nodes), sd)
         # test order
-        self.assertEquals('test1', nodes[0].tag)
-        self.assertEquals('test2', nodes[1].tag)
+        self.assertEqual('test1', nodes[0].tag)
+        self.assertEqual('test2', nodes[1].tag)
 
 
     def test_create_dive_data(self):
@@ -704,30 +704,30 @@ class CreateDataTestCase(unittest.TestCase):
         self.assertTrue(ku.xp_first(f, '//uddf:dive/@id') is not None)
 
         d = list(ku.xp(f, '//uddf:dive'))
-        self.assertEquals(1, len(d), s)
+        self.assertEqual(1, len(d), s)
 
         d = list(ku.xp(f, '//uddf:dive/uddf:informationbeforedive/uddf:datetime/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('2010-12-29T20:14:00', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('2010-12-29T20:14:00', d[0], s)
 
         d = list(ku.xp(f, '//uddf:dive/uddf:informationafterdive/uddf:greatestdepth/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('32.1', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('32.1', d[0], s)
 
         d = list(ku.xp(f, '//uddf:dive/uddf:informationafterdive/uddf:diveduration/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('2001', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('2001', d[0], s)
 
         # create 2nd dive
         dive = ku.create_dive_data(f, datetime=datetime(2010, 12, 30, 20, 14),
                 depth=32.15, duration=2001.0)
         s = et.tostring(f, pretty_print=True)
         d = list(ku.xp(f, '//uddf:dive'))
-        self.assertEquals(2, len(d), s)
+        self.assertEqual(2, len(d), s)
 
         dt = tuple(ku.xp(f, '//uddf:dive/uddf:informationbeforedive/uddf:datetime/text()'))
         expected = '2010-12-29T20:14:00', '2010-12-30T20:14:00'
-        self.assertEquals(expected, dt, s)
+        self.assertEqual(expected, dt, s)
 
 
     def test_create_dive_data_with_dive_site(self):
@@ -742,7 +742,7 @@ class CreateDataTestCase(unittest.TestCase):
         s = et.tostring(doc, pretty_print=True)
 
         site_id = ku.xp_first(dive, './uddf:informationbeforedive/uddf:link/@ref')
-        self.assertEquals('markgraf', site_id, s)
+        self.assertEqual('markgraf', site_id, s)
 
         f = BytesIO()
         ku.save(doc, f) # validate created UDDF
@@ -760,8 +760,8 @@ class CreateDataTestCase(unittest.TestCase):
         s = et.tostring(doc, pretty_print=True)
 
         b1, b2 = ku.xp(dive, './uddf:informationbeforedive/uddf:link/@ref')
-        self.assertEquals('b1', b1, s)
-        self.assertEquals('b2', b2, s)
+        self.assertEqual('b1', b1, s)
+        self.assertEqual('b2', b2, s)
 
         f = BytesIO()
         ku.save(doc, f) # validate created UDDF
@@ -775,14 +775,14 @@ class CreateDataTestCase(unittest.TestCase):
         doc, sd = xml2et(ku.create_uddf(equipment=n))
 
         r = ku.xp_first(doc, '//uddf:owner//uddf:divecomputer/@id')
-        self.assertEquals(r, 'tid', sd)
+        self.assertEqual(r, 'tid', sd)
 
         r = ku.xp_first(doc, '//uddf:owner//uddf:divecomputer/uddf:model/text()')
-        self.assertEquals(r, 'Test 1', sd)
+        self.assertEqual(r, 'Test 1', sd)
 
         # name is the same as model
         r = ku.xp_first(doc, '//uddf:owner//uddf:divecomputer/uddf:name/text()')
-        self.assertEquals(r, 'Test 1', sd)
+        self.assertEqual(r, 'Test 1', sd)
 
 
     def test_create_dive_samples(self):
@@ -792,10 +792,10 @@ class CreateDataTestCase(unittest.TestCase):
         s = kd.Sample(depth=3.1, time=19, temp=20),
         samples = ku.create_dive_samples(s)
         n, sd = xml2et(xml.dive(samples))
-        self.assertEquals('19', ku.xp_first(n, '//divetime/text()'), sd)
-        self.assertEquals('3.1', ku.xp_first(n, '//depth/text()'), sd)
-        self.assertEquals('20.0', ku.xp_first(n, '//temperature/text()'), sd)
-        self.assertEquals(None, ku.xp_first(n, '//divemode/@type'), sd)
+        self.assertEqual('19', ku.xp_first(n, '//divetime/text()'), sd)
+        self.assertEqual('3.1', ku.xp_first(n, '//depth/text()'), sd)
+        self.assertEqual('20.0', ku.xp_first(n, '//temperature/text()'), sd)
+        self.assertEqual(None, ku.xp_first(n, '//divemode/@type'), sd)
 
 
     def test_create_dive_samples_deco_alarm(self):
@@ -805,7 +805,7 @@ class CreateDataTestCase(unittest.TestCase):
         s = kd.Sample(depth=3.1, time=19, temp=20, alarm=('deco',)),
         samples = ku.create_dive_samples(s)
         n, sd = xml2et(xml.dive(samples))
-        self.assertEquals('deco', ku.xp_first(n, '//alarm/text()'), sd)
+        self.assertEqual('deco', ku.xp_first(n, '//alarm/text()'), sd)
 
 
     def test_create_dive_samples_setpoint(self):
@@ -816,8 +816,8 @@ class CreateDataTestCase(unittest.TestCase):
                 setpointby='user'),)
         samples = ku.create_dive_samples(s)
         n, sd = xml2et(xml.dive(samples))
-        self.assertEquals('1.17', ku.xp_first(n, '//setpo2/text()'), sd)
-        self.assertEquals('user', ku.xp_first(n, '//setpo2/@setby'), sd)
+        self.assertEqual('1.17', ku.xp_first(n, '//setpo2/text()'), sd)
+        self.assertEqual('user', ku.xp_first(n, '//setpo2/@setby'), sd)
 
 
     def test_create_dive_samples_dive_mode(self):
@@ -829,14 +829,14 @@ class CreateDataTestCase(unittest.TestCase):
         samples = ku.create_dive_samples(s, 'opencircuit')
         n, sd = xml2et(xml.dive(samples))
         modes = list(ku.xp(n, '//divemode/@type'))
-        self.assertEquals(['opencircuit'], modes)
+        self.assertEqual(['opencircuit'], modes)
 
         s = (kd.Sample(depth=3.1, time=19, temp=20),
                 kd.Sample(depth=3.3, time=29, temp=20),)
         samples = ku.create_dive_samples(s, 'closedcircuit')
         n, sd = xml2et(xml.dive(samples))
         modes = list(ku.xp(n, '//divemode/@type'))
-        self.assertEquals(['closedcircuit'], modes)
+        self.assertEqual(['closedcircuit'], modes)
         
 
     def test_dump_data_encode(self):
@@ -844,7 +844,7 @@ class CreateDataTestCase(unittest.TestCase):
         Test dive computer data encoding to be stored in UDDF dive computer dump file
         """
         s = ku._dump_encode(b'01234567890abcdef')
-        self.assertEquals(b'QlpoOTFBWSZTWZdWXlwAAAAJAH/gPwAgACKMmAAUwAE0xwH5Gis6xNXmi7kinChIS6svLgA=', s)
+        self.assertEqual(b'QlpoOTFBWSZTWZdWXlwAAAAJAH/gPwAgACKMmAAUwAE0xwH5Gis6xNXmi7kinChIS6svLgA=', s)
 
 
     def test_create_site(self):
@@ -857,27 +857,27 @@ class CreateDataTestCase(unittest.TestCase):
         s = et.tostring(f, pretty_print=True)
 
         d = list(ku.xp(f, '//uddf:site'))
-        self.assertEquals(1, len(d), s)
+        self.assertEqual(1, len(d), s)
 
         id = ku.xp_first(f, '//uddf:site/@id')
-        self.assertEquals('markgraf', id, s)
+        self.assertEqual('markgraf', id, s)
 
         d = list(ku.xp(f, '//uddf:site/uddf:geography'))
-        self.assertEquals(1, len(d), s)
+        self.assertEqual(1, len(d), s)
 
         d = list(ku.xp(f, '//uddf:site/uddf:geography/uddf:location/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('Scapa Flow', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('Scapa Flow', d[0], s)
 
         # create 2nd dive site
         site = ku.create_site_data(f, id='konig', name='SMS Konig',
                 location='Scapa Flow')
         s = et.tostring(f, pretty_print=True)
         d = list(ku.xp(f, '//uddf:site'))
-        self.assertEquals(2, len(d), s)
+        self.assertEqual(2, len(d), s)
 
         ids = list(ku.xp(f, '//uddf:site/@id'))
-        self.assertEquals(['markgraf', 'konig'], ids, s)
+        self.assertEqual(['markgraf', 'konig'], ids, s)
 
 
     def test_create_site_with_pos(self):
@@ -890,9 +890,9 @@ class CreateDataTestCase(unittest.TestCase):
         s = et.tostring(f, pretty_print=True)
 
         x = ku.xp_first(f, '//uddf:site//uddf:longitude/text()')
-        self.assertEquals(6.1, float(x))
+        self.assertEqual(6.1, float(x))
         y = ku.xp_first(f, '//uddf:site//uddf:latitude/text()')
-        self.assertEquals(6.2, float(y))
+        self.assertEqual(6.2, float(y))
 
 
     def test_create_site_no_id(self):
@@ -918,33 +918,33 @@ class CreateDataTestCase(unittest.TestCase):
         s = et.tostring(f)
 
         d = list(ku.xp(f, '//uddf:buddy'))
-        self.assertEquals(1, len(d), s)
+        self.assertEqual(1, len(d), s)
 
         id = ku.xp_first(f, '//uddf:buddy/@id')
-        self.assertEquals('tcora', id, s)
+        self.assertEqual('tcora', id, s)
 
         d = list(ku.xp(f, '//uddf:buddy/uddf:personal/uddf:firstname/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('Thomas', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('Thomas', d[0], s)
 
         d = list(ku.xp(f, '//uddf:buddy/uddf:personal/uddf:middlename/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('Henry', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('Henry', d[0], s)
 
         d = list(ku.xp(f, '//uddf:buddy/uddf:personal/uddf:lastname/text()'))
-        self.assertEquals(1, len(d), s)
-        self.assertEquals('Corra', d[0], s)
+        self.assertEqual(1, len(d), s)
+        self.assertEqual('Corra', d[0], s)
 
         d = list(ku.xp(f, '//uddf:buddy/uddf:personal/uddf:membership'))
-        self.assertEquals(1, len(d), s)
+        self.assertEqual(1, len(d), s)
 
         d = list(ku.xp(f,
             '//uddf:buddy/uddf:personal/uddf:membership/@organisation'))
-        self.assertEquals('CFT', d[0], s)
+        self.assertEqual('CFT', d[0], s)
 
         d = list(ku.xp(f,
             '//uddf:buddy/uddf:personal/uddf:membership/@memberid'))
-        self.assertEquals('123', d[0], s)
+        self.assertEqual('123', d[0], s)
 
         # create 2nd buddy
         buddy = ku.create_buddy_data(f, id='tcora2',
@@ -952,10 +952,10 @@ class CreateDataTestCase(unittest.TestCase):
                 org='CFT', number='123')
         s = et.tostring(f, pretty_print=True)
         d = list(ku.xp(f, '//uddf:buddy'))
-        self.assertEquals(2, len(d), s)
+        self.assertEqual(2, len(d), s)
 
         ids = list(ku.xp(f, '//uddf:buddy/@id'))
-        self.assertEquals(['tcora', 'tcora2'], ids, s)
+        self.assertEqual(['tcora', 'tcora2'], ids, s)
 
 
     def test_create_buddy_no_id(self):
@@ -989,7 +989,7 @@ class NodeRemovalTestCase(unittest.TestCase):
         assert len(p) == 5 # the owner and 4 buddies
 
         ku.remove_nodes(doc, ku.XP_FIND_BUDDY, buddy='m1')
-        self.assertEquals(4, len(p))
+        self.assertEqual(4, len(p))
         self.assertFalse(buddy in p, et.tostring(doc, pretty_print=True))
 
 
@@ -1076,14 +1076,14 @@ class PostprocessingTestCase(unittest.TestCase):
         ku.reorder(doc)
 
         nodes = list(ku.xp(doc, '//uddf:repetitiongroup'))
-        self.assertEquals(1, len(nodes))
+        self.assertEqual(1, len(nodes))
         self.assertTrue(nodes[0].get('id') is not None)
         nodes = list(ku.xp(doc, '//uddf:dive'))
-        self.assertEquals(2, len(nodes))
+        self.assertEqual(2, len(nodes))
 
         # check the order of dives
         times = list(ku.xp(doc, '//uddf:dive/uddf:informationbeforedive/uddf:datetime/text()'))
-        self.assertEquals(['2009-03-02T23:02:00', '2009-04-02T23:02:00'], times)
+        self.assertEqual(['2009-03-02T23:02:00', '2009-04-02T23:02:00'], times)
 
 
 
@@ -1095,12 +1095,12 @@ class RangeTestCase(unittest.TestCase):
         """
         Test parsing simple number ranges
         """
-        self.assertEquals('1 <= n and n <= 3', ku.parse_range('1-3'))
-        self.assertEquals('n == 2 or n == 4', ku.parse_range('2, 4'))
-        self.assertEquals('n == 1 or n == 3 or 4 <= n and n <= 7',
+        self.assertEqual('1 <= n and n <= 3', ku.parse_range('1-3'))
+        self.assertEqual('n == 2 or n == 4', ku.parse_range('2, 4'))
+        self.assertEqual('n == 1 or n == 3 or 4 <= n and n <= 7',
             ku.parse_range('1,3,4-7'))
-        self.assertEquals('1 <= n', ku.parse_range('1-'))
-        self.assertEquals('n <= 10', ku.parse_range('-10'))
+        self.assertEqual('1 <= n', ku.parse_range('1-'))
+        self.assertEqual('n <= 10', ku.parse_range('-10'))
 
 
     def test_errors(self):
@@ -1120,7 +1120,7 @@ class RangeTestCase(unittest.TestCase):
         f = BytesIO(UDDF_PROFILE)
         q = '//uddf:dive[in-range(position(), $nodes)]/@id'
         ids = list(ku.find(f, ku.XPath(q), nodes=None))
-        self.assertEquals(['d01', 'd02', 'd03'], ids)
+        self.assertEqual(['d01', 'd02', 'd03'], ids)
 
 
     def test_in_range_query(self):
@@ -1131,19 +1131,19 @@ class RangeTestCase(unittest.TestCase):
 
         q = '//uddf:dive[in-range(position(), "2")]/@id'
         dt = list(ku.find(f, ku.XPath(q)))
-        self.assertEquals(['d02'], dt)
+        self.assertEqual(['d02'], dt)
 
         q = '//uddf:dive[in-range(position(), "2-3")]/@id'
         dt = list(ku.find(f, ku.XPath(q)))
-        self.assertEquals(['d02', 'd03'], dt)
+        self.assertEqual(['d02', 'd03'], dt)
 
         q = '//uddf:dive[in-range(position(), "2,3")]/@id'
         dt = list(ku.find(f, ku.XPath(q)))
-        self.assertEquals(['d02', 'd03'], dt)
+        self.assertEqual(['d02', 'd03'], dt)
 
         q = '//uddf:dive[in-range(position(), "2-")]/@id'
         dt = list(ku.find(f, ku.XPath(q)))
-        self.assertEquals(['d02', 'd03'], dt)
+        self.assertEqual(['d02', 'd03'], dt)
 
 
     def test_in_range_query_subquery(self):
@@ -1154,7 +1154,7 @@ class RangeTestCase(unittest.TestCase):
 
         q = '//uddf:dive[in-range(uddf:informationbeforedive/uddf:divenumber/text(), "299-302")]/@id'
         dt = list(ku.find(f, ku.XPath(q)))
-        self.assertEquals(['d01'], dt)
+        self.assertEqual(['d01'], dt)
 
 
     def test_in_range_query_pos_subquery_combined(self):
@@ -1165,7 +1165,7 @@ class RangeTestCase(unittest.TestCase):
 
         q = '//uddf:dive[in-range(position(), "4-5") or in-range(uddf:informationbeforedive/uddf:divenumber/text(), "299-302")]/@id'
         dt = list(ku.find(f, ku.XPath(q)))
-        self.assertEquals(['d01'], dt)
+        self.assertEqual(['d01'], dt)
 
 
 
@@ -1203,11 +1203,11 @@ class NodeCopyTestCase(unittest.TestCase):
 
         with ku.NodeCopier(t) as nc:
             r = nc.copy(a, c)
-        self.assertEquals('{http://www.streit.cc/uddf/3.2/}a1', r.tag)
+        self.assertEqual('{http://www.streit.cc/uddf/3.2/}a1', r.tag)
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None)
-        self.assertEquals(2, len(n))
+        self.assertEqual(2, len(n))
 
 
     def test_duplicate_copy(self):
@@ -1240,14 +1240,14 @@ class NodeCopyTestCase(unittest.TestCase):
 
         with ku.NodeCopier(t) as nc:
             r = nc.copy(a, c)
-            self.assertEquals('{http://www.streit.cc/uddf/3.2/}a1', r.tag)
+            self.assertEqual('{http://www.streit.cc/uddf/3.2/}a1', r.tag)
 
             # copy once again the same node
             self.assertTrue(nc.copy(a, c) is None)
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None)
-        self.assertEquals(2, len(n))
+        self.assertEqual(2, len(n))
 
 
     def test_copy_ref_descendant_nodes(self):
@@ -1283,7 +1283,7 @@ class NodeCopyTestCase(unittest.TestCase):
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None)
-        self.assertEquals(2, len(n))
+        self.assertEqual(2, len(n))
 
 
     def test_copy_ref_nodes(self):
@@ -1324,9 +1324,9 @@ class NodeCopyTestCase(unittest.TestCase):
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None, sd)
 
-        self.assertEquals(2, len(n), sd)
-        self.assertEquals('id-a1', n[0].get('id'))
-        self.assertEquals('id-a2', n[1].get('id'))
+        self.assertEqual(2, len(n), sd)
+        self.assertEqual('id-a1', n[0].get('id'))
+        self.assertEqual('id-a2', n[1].get('id'))
 
 
     def test_copy_ref_nodes_non_existing(self):
@@ -1362,8 +1362,8 @@ class NodeCopyTestCase(unittest.TestCase):
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None)
-        self.assertEquals(1, len(n))
-        self.assertEquals('id-a1', n[0].get('id'))
+        self.assertEqual(1, len(n))
+        self.assertEqual('id-a1', n[0].get('id'))
 
 
     def test_copy_mref_nodes_non_existing(self):
@@ -1402,9 +1402,9 @@ class NodeCopyTestCase(unittest.TestCase):
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None, sd)
-        self.assertEquals(2, len(n), sd)
-        self.assertEquals('id-a21', n[0].get('id'), sd)
-        self.assertEquals('id-a24', n[1].get('id'), sd)
+        self.assertEqual(2, len(n), sd)
+        self.assertEqual('id-a21', n[0].get('id'), sd)
+        self.assertEqual('id-a24', n[1].get('id'), sd)
 
 
     def test_removal_on_empty_parent(self):
@@ -1452,8 +1452,8 @@ class NodeCopyTestCase(unittest.TestCase):
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None, sd)
-        self.assertEquals(1, len(n), sd)
-        self.assertEquals('id-a4', n[0].get('id'), sd)
+        self.assertEqual(1, len(n), sd)
+        self.assertEqual('id-a4', n[0].get('id'), sd)
 
 
     def test_removal_on_empty_ref_parent(self):
@@ -1501,8 +1501,8 @@ class NodeCopyTestCase(unittest.TestCase):
 
         n = ku.xp_first(t, '//uddf:a1')
         self.assertTrue(n is not None, sd)
-        self.assertEquals(1, len(n), sd)
-        self.assertEquals('id-a4', n[0].get('id'), sd)
+        self.assertEqual(1, len(n), sd)
+        self.assertEqual('id-a4', n[0].get('id'), sd)
 
 
     def test_error_on_empty_copy(self):
@@ -1568,7 +1568,7 @@ class NodeCopyTestCase(unittest.TestCase):
             nc.copy(a, c)
 
         ids = tuple(ku.xp(c, 'descendant-or-self::uddf:*/@id'))
-        self.assertEquals(('id-a1',), ids)
+        self.assertEqual(('id-a1',), ids)
 
 
 
@@ -1615,7 +1615,7 @@ class UDDFSaveTestCase(unittest.TestCase):
         ku.create_site_data(doc, id='s1', location='L1', name='N1')
         ku.save(doc, f)
         data = open(f, 'r').read(10)
-        self.assertEquals('<?xml vers', data)
+        self.assertEqual('<?xml vers', data)
 
 
     def test_save_bz2_filename(self):
@@ -1629,7 +1629,7 @@ class UDDFSaveTestCase(unittest.TestCase):
         ku.save(doc, f)
 
         data = open(f, 'rb').read(3)
-        self.assertEquals(b'BZh', data)
+        self.assertEqual(b'BZh', data)
 
 
 def test_create_dive():

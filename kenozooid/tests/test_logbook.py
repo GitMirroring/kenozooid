@@ -69,11 +69,11 @@ class DiveAddingIntegrationTestCase(IntegrationTestCaseBase):
         dn = next(nodes)
         self.assertTrue(next(nodes, None) is None)
 
-        self.assertEquals('2010-01-02T05:07:00',
+        self.assertEqual('2010-01-02T05:07:00',
             ku.xp_first(dn, './/uddf:datetime/text()'))
-        self.assertEquals('33.0',
+        self.assertEqual('33.0',
             ku.xp_first(dn, './/uddf:greatestdepth/text()'))
-        self.assertEquals('3540',
+        self.assertEqual('3540',
             ku.xp_first(dn, './/uddf:diveduration/text()'))
 
 
@@ -93,7 +93,7 @@ class DiveAddingIntegrationTestCase(IntegrationTestCaseBase):
 
         nodes = ku.find(f, '//uddf:dive')
         dn = next(nodes)
-        self.assertEquals('s1', ku.xp_first(dn, './/uddf:link/@ref'))
+        self.assertEqual('s1', ku.xp_first(dn, './/uddf:link/@ref'))
 
 
     def test_dive_add_with_buddy(self):
@@ -112,7 +112,7 @@ class DiveAddingIntegrationTestCase(IntegrationTestCaseBase):
 
         nodes = ku.find(f, '//uddf:dive')
         dn = next(nodes)
-        self.assertEquals('b1', ku.xp_first(dn, './/uddf:link/@ref'))
+        self.assertEqual('b1', ku.xp_first(dn, './/uddf:link/@ref'))
 
 
     def test_dive_add_with_buddies(self):
@@ -132,7 +132,7 @@ class DiveAddingIntegrationTestCase(IntegrationTestCaseBase):
 
         nodes = ku.find(f, '//uddf:dive')
         dn = next(nodes)
-        self.assertEquals(('b1', 'b2'), tuple(ku.xp(dn, './/uddf:link/@ref')))
+        self.assertEqual(('b1', 'b2'), tuple(ku.xp(dn, './/uddf:link/@ref')))
 
 
 
@@ -163,11 +163,11 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
         dn = next(nodes)
         self.assertTrue(next(nodes, None) is None)
 
-        self.assertEquals('2009-09-19T13:10:23',
+        self.assertEqual('2009-09-19T13:10:23',
             ku.xp_first(dn, './/uddf:datetime/text()'))
-        self.assertEquals('30.2',
+        self.assertEqual('30.2',
             ku.xp_first(dn, './/uddf:greatestdepth/text()'))
-        self.assertEquals('20',
+        self.assertEqual('20',
             ku.xp_first(dn, './/uddf:diveduration/text()'))
 
 
@@ -194,9 +194,9 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
         nodes = ku.find(fl, '//uddf:dive')
 
         dn = next(nodes)
-        self.assertEquals('2009-09-19T13:10:23',
+        self.assertEqual('2009-09-19T13:10:23',
                 ku.xp_first(dn, './/uddf:datetime/text()'))
-        self.assertEquals('konig', ku.xp_first(dn, './/uddf:link/@ref'))
+        self.assertEqual('konig', ku.xp_first(dn, './/uddf:link/@ref'))
 
 
     @unittest.skip
@@ -209,9 +209,9 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
         nodes = ku.find(fl, '//uddf:dive')
 
         dn = next(nodes)
-        self.assertEquals('2009-09-19T13:10:23',
+        self.assertEqual('2009-09-19T13:10:23',
                 ku.xp_first(dn, './/uddf:datetime/text()'))
-        self.assertEquals('b1', ku.xp_first(dn, './/uddf:link/@ref'))
+        self.assertEqual('b1', ku.xp_first(dn, './/uddf:link/@ref'))
 
 
     @unittest.skip
@@ -224,9 +224,9 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
         nodes = ku.find(fl, '//uddf:dive')
 
         dn = next(nodes)
-        self.assertEquals('2010-10-30T13:24:43',
+        self.assertEqual('2010-10-30T13:24:43',
                 ku.xp_first(dn, './/uddf:datetime/text()'))
-        self.assertEquals(('b1', 'b2'), tuple(ku.xp(dn, './/uddf:link/@ref')))
+        self.assertEqual(('b1', 'b2'), tuple(ku.xp(dn, './/uddf:link/@ref')))
 
 
     def test_dive_copy_with_gases(self):
@@ -239,7 +239,7 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
         nodes = ku.find(fl, '//uddf:dive')
 
         dn = next(nodes)
-        self.assertEquals(('air', 'ean39'),
+        self.assertEqual(('air', 'ean39'),
                 tuple(ku.xp(dn, './/uddf:switchmix/@ref')))
 
 
@@ -253,7 +253,7 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
         nodes = ku.find(fl, '//uddf:dive')
 
         dn = next(nodes)
-        self.assertEquals([], list(ku.xp(dn, './/uddf:switchmix/@ref')))
+        self.assertEqual([], list(ku.xp(dn, './/uddf:switchmix/@ref')))
 
 
     def test_dive_copy_gases_retain(self):
@@ -267,7 +267,7 @@ class DiveCopyingIntegrationTestCase(IntegrationTestCaseBase):
 
         nodes = ku.find(fl, '//uddf:dive')
         dn = next(nodes) # 1st dive shall have gases
-        self.assertEquals(('air', 'ean39'),
+        self.assertEqual(('air', 'ean39'),
                 tuple(ku.xp(dn, './/uddf:switchmix/@ref')))
 
         # gas definition section shall be intact
@@ -296,7 +296,7 @@ class DiveFindingTestCase(unittest.TestCase):
         """
         nodes = list(kl.find_dive_nodes([self.f1, self.f2, self.f3],
             ['1-2', None, '3']))
-        self.assertEquals(6, len(nodes))
+        self.assertEqual(6, len(nodes))
 
 
     def test_find_with_incomplete(self):
@@ -304,7 +304,7 @@ class DiveFindingTestCase(unittest.TestCase):
         Test finding dive nodes from UDDF files with incomplete collection of numeric ranges
         """
         nodes = list(kl.find_dive_nodes([self.f1, self.f2, self.f3], ['1-2']))
-        self.assertEquals(8, len(nodes))
+        self.assertEqual(8, len(nodes))
 
 
     def test_find_with_dive_number(self):
@@ -313,10 +313,10 @@ class DiveFindingTestCase(unittest.TestCase):
         """
         nodes = list(kl.find_dive_nodes([self.f1, self.f2, self.f3], None,
             '299-302'))
-        self.assertEquals(3, len(nodes))
+        self.assertEqual(3, len(nodes))
 
         ids = [ku.xp_first(n, '@id') for n in nodes]
-        self.assertEquals(['d01'] * 3, ids)
+        self.assertEqual(['d01'] * 3, ids)
 
 
 
@@ -341,7 +341,7 @@ class DiveEnumIntegrationTestCase(IntegrationTestCaseBase):
         """
         kl.enum_dives([self.fin])
         r = ku.find(self.fin, '//uddf:dive//uddf:divenumber/text()')
-        self.assertEquals(['1', '2', '3'], list(r))
+        self.assertEqual(['1', '2', '3'], list(r))
 
 
     def test_dive_reenum(self):
@@ -358,7 +358,7 @@ class DiveEnumIntegrationTestCase(IntegrationTestCaseBase):
         kl.add_dive(d, self.fin)
         kl.enum_dives([self.fin]) # re-enumerate
         r = ku.find(self.fin, '//uddf:dive//uddf:divenumber/text()')
-        self.assertEquals(['1', '2', '3', '4'], list(r))
+        self.assertEqual(['1', '2', '3', '4'], list(r))
 
 
 # vim: sw=4:et:ai

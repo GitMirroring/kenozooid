@@ -665,44 +665,44 @@ class SensusUltraUDDFTestCase(unittest.TestCase):
         dives = list(dumper.dives(dump))
 
         # 43 dives
-        self.assertEquals(43, len(dives))
+        self.assertEqual(43, len(dives))
 
         dive = dives[-1] # su stores data from last to first
-        self.assertEquals(datetime(2009, 9, 19, 13, 14, 40), dive.datetime)
+        self.assertEqual(datetime(2009, 9, 19, 13, 14, 40), dive.datetime)
 
-        self.assertEquals(12.0, dive.depth)
-        self.assertEquals(170, dive.duration)
-        self.assertEquals(288.6, dive.temp)
+        self.assertEqual(12.0, dive.depth)
+        self.assertEqual(170, dive.duration)
+        self.assertEqual(288.6, dive.temp)
         self.assertTrue(dive.avg_depth is None)
 
         # 18 samples for first dive
         samples = list(dive.profile)
-        self.assertEquals(18, len(samples))
+        self.assertEqual(18, len(samples))
 
         # su driver calculates the max depth and min temperature
-        self.assertEquals(12.0, round(max(s.depth for s in samples), 1))
-        self.assertEquals(288.6, min(s.temp for s in samples
+        self.assertEqual(12.0, round(max(s.depth for s in samples), 1))
+        self.assertEqual(288.6, min(s.temp for s in samples
             if s.temp is not None))
 
         # check first sample, UDDF obligatory one
-        self.assertEquals(0, samples[0].time)
-        self.assertEquals(0.0, samples[0].depth)
+        self.assertEqual(0, samples[0].time)
+        self.assertEqual(0.0, samples[0].depth)
 
         # check if second sample does not start with 0 time
-        self.assertEquals(SU_DATA_INTERVAL, samples[1].time)
+        self.assertEqual(SU_DATA_INTERVAL, samples[1].time)
 
         # check last UDDF required sample
-        self.assertEquals(170, samples[-1].time) # dive.duration above should
+        self.assertEqual(170, samples[-1].time) # dive.duration above should
                                                  # equal to this value, too
-        self.assertEquals(0.0, samples[-1].depth)
+        self.assertEqual(0.0, samples[-1].depth)
 
         # check time of the one sample before last
-        self.assertEquals(160, samples[-2].time)
+        self.assertEqual(160, samples[-2].time)
 
         # check the one before last and last samples times
         t1 = samples[-2].time
         t2 = samples[-1].time
-        self.assertEquals(SU_DATA_INTERVAL, t2 - t1) 
+        self.assertEqual(SU_DATA_INTERVAL, t2 - t1) 
 
 
 
@@ -717,10 +717,10 @@ class ParserTestCase(unittest.TestCase):
         """
         data = unhexlify(b'0203641d4ebee30302007a837f018b000a0057040f000100')
         v = _handshake(data)
-        self.assertEquals(3, v.ver2)
-        self.assertEquals(2, v.ver1)
-        self.assertEquals(7524, v.serial)
-        self.assertEquals(65257038, v.time)
+        self.assertEqual(3, v.ver2)
+        self.assertEqual(2, v.ver1)
+        self.assertEqual(7524, v.serial)
+        self.assertEqual(65257038, v.time)
 
 
     def test_dive_header(self):
@@ -729,11 +729,11 @@ class ParserTestCase(unittest.TestCase):
         """
         data = unhexlify(b'00000000dc2866020a0057040f000100')
         v = _dive_header(data)
-        self.assertEquals(40249564, v.time)
-        self.assertEquals(10, v.interval)
-        self.assertEquals(1111, v.threshold)
-        self.assertEquals(15, v.endcount)
-        self.assertEquals(1, v.averaging)
+        self.assertEqual(40249564, v.time)
+        self.assertEqual(10, v.interval)
+        self.assertEqual(1111, v.threshold)
+        self.assertEqual(15, v.endcount)
+        self.assertEqual(1, v.averaging)
 
 
 class DataParserTestCase(unittest.TestCase):
@@ -747,7 +747,7 @@ class DataParserTestCase(unittest.TestCase):
         data = ku._dump_decode(SU_DATA)
         drv = SensusUltraDataParser()
         ver = drv.version(data)
-        self.assertEquals('Sensus Ultra 3.2', ver)
+        self.assertEqual('Sensus Ultra 3.2', ver)
 
 
     def test_gases(self):
@@ -758,7 +758,7 @@ class DataParserTestCase(unittest.TestCase):
         data = ku._dump_decode(SU_DATA)
         drv = SensusUltraDataParser()
         
-        self.assertEquals((), tuple(drv.gases(data)))
+        self.assertEqual((), tuple(drv.gases(data)))
 
 
 

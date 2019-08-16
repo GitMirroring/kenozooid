@@ -93,7 +93,7 @@ class QueryTestCase(TestCase):
         class C(object): pass
 
         result = query(DeviceDriver)
-        self.assertEquals((C, ), tuple(result))
+        self.assertEqual((C, ), tuple(result))
 
 
     def test_cls_multiple_query(self):
@@ -106,7 +106,7 @@ class QueryTestCase(TestCase):
         class C2(object): pass
 
         result = tuple(query(DeviceDriver))
-        self.assertEquals(2, len(result))
+        self.assertEqual(2, len(result))
         self.assertTrue(C1 in result, result)
         self.assertTrue(C2 in result, result)
 
@@ -124,10 +124,10 @@ class QueryTestCase(TestCase):
         class C3(object): pass
 
         result = tuple(query(id='test1'))
-        self.assertEquals(1, len(result))
-        self.assertEquals(C1, result[0])
+        self.assertEqual(1, len(result))
+        self.assertEqual(C1, result[0])
 
         result = tuple(query(id='test2'))
-        self.assertEquals(2, len(result))
+        self.assertEqual(2, len(result))
         self.assertTrue(C2 in result)
         self.assertTrue(C3 in result)

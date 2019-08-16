@@ -39,9 +39,9 @@ class NameParseTestCase(unittest.TestCase):
         Test parsing name
         """
         f, m, l = _name_parse('Tom Cora')
-        self.assertEquals('Tom', f)
+        self.assertEqual('Tom', f)
         self.assertTrue(m is None)
-        self.assertEquals('Cora', l)
+        self.assertEqual('Cora', l)
             
 
     def test_name_middle(self):
@@ -49,9 +49,9 @@ class NameParseTestCase(unittest.TestCase):
         Test parsing name with middle name
         """
         f, m, l = _name_parse('Thomas Henry Corra')
-        self.assertEquals('Thomas', f)
-        self.assertEquals('Henry', m)
-        self.assertEquals('Corra', l)
+        self.assertEqual('Thomas', f)
+        self.assertEqual('Henry', m)
+        self.assertEqual('Corra', l)
 
 
     def test_name_last(self):
@@ -59,9 +59,9 @@ class NameParseTestCase(unittest.TestCase):
         Test parsing name with lastname first
         """
         f, m, l = _name_parse('Corra, Thomas Henry')
-        self.assertEquals('Thomas', f)
-        self.assertEquals('Henry', m)
-        self.assertEquals('Corra', l)
+        self.assertEqual('Thomas', f)
+        self.assertEqual('Henry', m)
+        self.assertEqual('Corra', l)
 
 
     def test_name_first(self):
@@ -69,7 +69,7 @@ class NameParseTestCase(unittest.TestCase):
         Test parsing just first name
         """
         f, m, l = _name_parse('Tom')
-        self.assertEquals('Tom', f)
+        self.assertEqual('Tom', f)
         self.assertTrue(m is None)
         self.assertTrue(l is None)
 
@@ -95,8 +95,8 @@ class UDDFInputActionTestCase(unittest.TestCase):
         self.parser.add_argument('output')
 
         args = self.parser.parse_args(args=['f1', 'out'])
-        self.assertEquals(([None], ['f1']), args.input)
-        self.assertEquals('out', args.output)
+        self.assertEqual(([None], ['f1']), args.input)
+        self.assertEqual('out', args.output)
 
 
     def test_multiple(self):
@@ -106,8 +106,8 @@ class UDDFInputActionTestCase(unittest.TestCase):
         self.parser.add_argument('output')
 
         args = self.parser.parse_args(args=['f1', 'f2', 'out'])
-        self.assertEquals(([None, None], ['f1', 'f2']), args.input)
-        self.assertEquals('out', args.output)
+        self.assertEqual(([None, None], ['f1', 'f2']), args.input)
+        self.assertEqual('out', args.output)
 
 
     def test_opt_only(self):
@@ -117,12 +117,12 @@ class UDDFInputActionTestCase(unittest.TestCase):
         self.parser.add_argument('output')
 
         args = self.parser.parse_args(args=['-k', '2-3', 'f1', 'out'])
-        self.assertEquals((['2-3'], ['f1']), args.input)
-        self.assertEquals('out', args.output)
+        self.assertEqual((['2-3'], ['f1']), args.input)
+        self.assertEqual('out', args.output)
 
         args = self.parser.parse_args(args=['-k', '2-3', 'f1', '-k', '3-4', 'f2', 'out'])
-        self.assertEquals((['2-3', '3-4'], ['f1', 'f2']), args.input)
-        self.assertEquals('out', args.output)
+        self.assertEqual((['2-3', '3-4'], ['f1', 'f2']), args.input)
+        self.assertEqual('out', args.output)
 
 
     def test_opt_first(self):
@@ -132,8 +132,8 @@ class UDDFInputActionTestCase(unittest.TestCase):
         self.parser.add_argument('output')
 
         args = self.parser.parse_args(args=['-k', '2-3', 'f1', 'f2', 'out'])
-        self.assertEquals((['2-3', None], ['f1', 'f2']), args.input)
-        self.assertEquals('out', args.output)
+        self.assertEqual((['2-3', None], ['f1', 'f2']), args.input)
+        self.assertEqual('out', args.output)
 
 
     def test_opt_last(self):
@@ -143,8 +143,8 @@ class UDDFInputActionTestCase(unittest.TestCase):
         self.parser.add_argument('output')
 
         args = self.parser.parse_args(args=['f2', '-k', '2-3', 'f1', 'out'])
-        self.assertEquals(([None, '2-3'], ['f2', 'f1']), args.input)
-        self.assertEquals('out', args.output)
+        self.assertEqual(([None, '2-3'], ['f2', 'f1']), args.input)
+        self.assertEqual('out', args.output)
 
 
 
@@ -181,8 +181,8 @@ class CommandTestCase(unittest.TestCase):
         self.assertTrue(hasattr(args, 'cmd'))
         self.assertTrue(hasattr(args, 'subcmd'))
         self.assertTrue(hasattr(args, 'parser'))
-        self.assertEquals('test', args.cmd)
-        self.assertEquals('test', args.subcmd)
+        self.assertEqual('test', args.cmd)
+        self.assertEqual('test', args.subcmd)
 
 
     def test_complex_command(self):
@@ -234,22 +234,22 @@ class CommandTestCase(unittest.TestCase):
         self.assertTrue(hasattr(args, 'cmd'))
         self.assertTrue(hasattr(args, 'subcmd'))
         self.assertTrue(hasattr(args, 'parser'))
-        self.assertEquals('test', args.cmd, args)
+        self.assertEqual('test', args.cmd, args)
         self.assertIsNone(args.subcmd, args)
 
         args = parser.parse_args('test a'.split())
         self.assertTrue(hasattr(args, 'cmd'))
         self.assertTrue(hasattr(args, 'subcmd'))
         self.assertTrue(hasattr(args, 'parser'))
-        self.assertEquals('test', args.cmd, args)
-        self.assertEquals('a', args.subcmd, args)
+        self.assertEqual('test', args.cmd, args)
+        self.assertEqual('a', args.subcmd, args)
 
         args = parser.parse_args('test b'.split())
         self.assertTrue(hasattr(args, 'cmd'))
         self.assertTrue(hasattr(args, 'subcmd'))
         self.assertTrue(hasattr(args, 'parser'))
-        self.assertEquals('test', args.cmd, args)
-        self.assertEquals('b', args.subcmd, args)
+        self.assertEqual('test', args.cmd, args)
+        self.assertEqual('b', args.subcmd, args)
 
 
 # vim: sw=4:et:ai

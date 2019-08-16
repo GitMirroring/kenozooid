@@ -320,7 +320,7 @@ class DecoDivePlannerTestCase(unittest.TestCase):
             (6, 0, 0.6, None, True),
         ]
         t = sum_deco_time(legs)
-        self.assertAlmostEquals(10 + 1.5, t)
+        self.assertAlmostEqual(10 + 1.5, t)
 
 
     def test_sum_dive_time(self):
@@ -342,7 +342,7 @@ class DecoDivePlannerTestCase(unittest.TestCase):
             (6, 0, 0.6, None, True),
         ]
         t = sum_dive_time(legs)
-        self.assertAlmostEquals(4 + 30 + 2.5 + 10 + 1.5, t)
+        self.assertAlmostEqual(4 + 30 + 2.5 + 10 + 1.5, t)
 
 
 
