@@ -5,7 +5,7 @@ Kenozooid 0.20.0
 - update R glue to use `rpy2` 3.0.x API
 - update hwOS family OST dive computers driver to use `btzen` 0.3.x API
 
-Kenozooid 0.19.0
+Kenozooid 0.20.0
 ----------------
 - parse dive profile sample temperature and decompression information with
   the driver for hwOS family OSTC dive computers
