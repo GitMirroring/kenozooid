@@ -51,7 +51,7 @@ platform (Windows, Mac OS X).
 |                 |          | environment | PLD Linux, Ubuntu Natty, |                            |
 |                 |          |             | Windows                  |                            |
 +-----------------+----------+-------------+--------------------------+----------------------------+
-| rpy             |  2.5.6   | Python      | PLD Linux                | used to communicate with R |
+| rpy             |  3.0.5   | Python      | PLD Linux                | used to communicate with R |
 |                 |          | module      |                          |                            |
 +-----------------+----------+-------------+--------------------------+----------------------------+
 | Hmisc           |          | R package   |                          | used for plotting          |
