@@ -117,13 +117,9 @@ class HWOSDataParser(object):
         try:
             manager.add(self.driver._device)
 
-            task = asyncio.wait(
-                [manager, read_data(self.driver)],
-                return_when=asyncio.FIRST_COMPLETED,
-            )
-            done, _ = loop.run_until_complete(task)
-            assert len(done) == 1
-            data = done.pop().result()
+            loop.create_task(manager.__await__())
+            task = connect_and_read(manager, self.driver)
+            data = loop.run_until_complete(task)
             return data
         finally:
             manager.close()
@@ -138,5 +134,14 @@ class HWOSDataParser(object):
         Convert dive data into UDDF format.
         """
         return parser.parse_dives(data)
+
+async def connect_and_read(manager, driver):
+    mac = driver._device.mac
+    await manager.connected(mac)
+    logger.info('device {} connected'.format(mac))
+
+    data = await read_data(driver)
+    logger.info('got {} bytes from device {}'.format(len(data), mac))
+    return data
 
 # vim: sw=4:et:ai
