@@ -1191,7 +1191,7 @@ def save(doc, fout, validate=True):
         if os.path.exists(fbk):
             os.rename(fbk, fout)
             log.debug('backup file restored')
-        raise ex
+        raise
 
 
 #
