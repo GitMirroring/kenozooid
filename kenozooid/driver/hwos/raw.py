@@ -48,7 +48,10 @@ async def read_data(drv):
 
         return b''.join(data)
     finally:
-        await drv.stop()
+        try:
+            await drv.stop()
+        except:
+            logger.exception('Cannot stop driver %s')
 
 async def dive_profiles(drv, headers):
     """
