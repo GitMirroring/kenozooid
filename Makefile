@@ -1,4 +1,4 @@
-RSYNC=rsync -zcav \
+RSYNC=rsync -cav \
 	--exclude=\*~ --exclude=.\* \
 	--delete-excluded --delete-after \
 	--no-owner --no-group \
