@@ -66,7 +66,6 @@ def send(data, tc):
     """
     for v in data:
         tc.send(v)
-    tc.close()
 
 
 @coroutine
@@ -133,13 +132,11 @@ def buffer(f, tc=None):
      tc
         Target coroutine.
     """
-    try:
-        while True:
-            lines = yield
-            f.writelines(lines)
-    except GeneratorExit:
-        if tc is not None:
-            tc.send(f)
+    while True:
+        lines = yield
+        f.writelines(lines)
+    if tc is not None:
+        tc.send(f)
 
 
 @contextmanager
