@@ -40,7 +40,7 @@ platform (Windows, Mac OS X).
 | pyserial        |    2.6   | Python      | PLD Linux, Windows       | required by OSTC driver    |
 |                 |          | module      |                          |                            |
 +-----------------+----------+-------------+--------------------------+----------------------------+
-| btzen           |  0.2.3   | Python      |                          | required by hwOS driver    |
+| btzen           |  0.7.0   | Python      |                          | required by hwOS driver    |
 |                 |          | module      |                          |                            |
 +-----------------+----------+-------------+--------------------------+----------------------------+
 | libdivecomputer |          | library     |                          | required by Sensus Ultra   |

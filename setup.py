@@ -12,7 +12,7 @@ VERSION = __import__('kenozooid').__version__
 MODS = [
     'lxml >= 2.3', 'dirty >= 1.0.2', 'python-dateutil >= 2.0',
     'rpy2 >= 2.2.1', 'pyserial >= 2.6', 'decotengu >= 0.14.0',
-    'cytoolz >= 0.9.0', 'btzen >= 0.2.3',
+    'cytoolz >= 0.9.0', 'btzen >= 0.7.0',
 ]
 MODS_DEPS = [
     'lxml >= 2.3', 'dirty >= 1.0.2', 'python-dateutil >= 2.0',

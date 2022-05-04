@@ -21,6 +21,7 @@
 Raw data reader for hwOS OSTC dive computer.
 """
 
+import btzen
 from .parser import COMMANDS, dive_headers_data, dive_profile_size, to_int
 
 import logging
@@ -35,23 +36,24 @@ async def read_data(drv):
 
     .. seealso:: `HWOSDataParser.dump`
     """
-    try:
-        await drv.start()
-        data = [await drv.read_data(b, n) for b, n in COMMANDS]
-        assert len(data) == 3
-
-        headers = data[2]
-        assert len(headers) == 65536, [len(v) for v in data]
-
-        profiles = await dive_profiles(drv, headers)
-        data.extend(profiles)
-
-        return b''.join(data)
-    finally:
+    async with btzen.connect([drv._device]):
         try:
-            await drv.stop()
-        except:
-            logger.exception('Cannot stop driver %s')
+            await drv.start()
+            data = [await drv.read_data(b, n) for b, n in COMMANDS]
+            assert len(data) == 3
+
+            headers = data[2]
+            assert len(headers) == 65536, [len(v) for v in data]
+
+            profiles = await dive_profiles(drv, headers)
+            data.extend(profiles)
+
+            return b''.join(data)
+        finally:
+            try:
+                await drv.stop()
+            except:
+                logger.exception('Cannot stop driver %s')
 
 async def dive_profiles(drv, headers):
     """

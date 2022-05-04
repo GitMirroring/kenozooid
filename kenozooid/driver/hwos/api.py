@@ -40,11 +40,11 @@ class HWOSDriver:
     Driver for hwOS family OSTC dive computers.
     """
     def __init__(self, port):
-        self._device = btzen.Serial(port)
+        self._device = btzen.serial(port, make=btzen.Make.OSTC)
 
     async def start(self):
-        await self._device.write(b'\xbb')
-        value = await self._device.read(2)
+        await btzen.write(self._device, b'\xbb')
+        value = await btzen.read(self._device, 2)
         assert value == b'\xbb\x4d'
 
     async def read_data(self, cmd, n, params=None):
@@ -68,20 +68,20 @@ class HWOSDriver:
         dev = self._device
 
         # write command and read echo
-        await dev.write(cmd)
-        value = await dev.read(1)
-        assert value == cmd
+        await btzen.write(dev, cmd)
+        logger.debug('sent command: {}'.format(cmd))
 
         if params:
-            await dev.write(params)
+            await btzen.write(dev, params)
+            logger.debug('sent command parameters: {}'.format(params))
 
-        # read: echo and 0x4d marker
-        data = await dev.read(n + 1)
+        # read echo, data, and 0x4d marker
+        data = await btzen.read(dev, n + 2)
         assert data[-1:] == b'\x4d'
-        return data[:-1]
+        return data[1:-1]
 
     async def stop(self):
-        await self._device.write(b'\xff')
+        await btzen.write(self._device, b'\xff')
 
     @staticmethod
     def scan(port=None):
@@ -113,16 +113,9 @@ class HWOSDataParser(object):
         Download hwOS based dive computer raw data.
         """
         loop = asyncio.get_event_loop()
-        manager = btzen.ConnectionManager()
-        try:
-            manager.add(self.driver._device)
-
-            loop.create_task(manager.__await__())
-            task = connect_and_read(manager, self.driver)
-            data = loop.run_until_complete(task)
-            return data
-        finally:
-            manager.close()
+        task = read_data(self.driver)
+        data = loop.run_until_complete(task)
+        return data
 
     def version(self, data):
         data = parser.raw_data(data)
@@ -134,14 +127,5 @@ class HWOSDataParser(object):
         Convert dive data into UDDF format.
         """
         return parser.parse_dives(data)
-
-async def connect_and_read(manager, driver):
-    mac = driver._device.mac
-    await manager.connected(mac)
-    logger.info('device {} connected'.format(mac))
-
-    data = await read_data(driver)
-    logger.info('got {} bytes from device {}'.format(len(data), mac))
-    return data
 
 # vim: sw=4:et:ai
