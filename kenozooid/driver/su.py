@@ -448,7 +448,7 @@ def _iterate(queue, f):
                     log.warn('su driver possible queue miss')
 
         if fn.result() == 0:
-            raise StopIteration()
+            return
         else:
             raise DeviceError('Failed to extract data properly')
 
