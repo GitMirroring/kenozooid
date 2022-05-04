@@ -195,11 +195,12 @@ def extract_gases(tc):
 
 @kf.coroutine
 def uniq_gases(tc):
-    gases = set()
+    gases = {}
     while True:
         gas = yield
-        if gas not in gases:
-            gases.add(gas)
+        # TODO: what about gases with the same id but different depth?
+        if gas.id not in gases:
+            gases[gas.id] = gas
             n = ku.create_gas(gas)
             tc.send(n)
 
