@@ -2,7 +2,9 @@ Data contributions.
 
 w:
 - su-dump-01.uddf
-- ostc-dump-{01-20}.uddf
+- ostc-dump-01.uddf (simulated)
+- ostc-dump-02.uddf (simulated)
+- ostc-dump-{03-20}.uddf
 - ostc-dump-24.uddf
 - ostc-dump-26.uddf
 - ostc-dump-28.uddf
