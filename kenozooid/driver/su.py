@@ -427,7 +427,7 @@ def _iterate(queue, f):
     """
     Create iterator for stateful function.
 
-    Stateful function pushes items into to the queue, while this function
+    Stateful function pushes items into the queue, while this function
     pull items from the queue and returns them one by one.
 
     :Parameters:
