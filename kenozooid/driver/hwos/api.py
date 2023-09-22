@@ -47,33 +47,20 @@ class HWOSDriver:
         value = await btzen.read(self._device, 2)
         assert value == b'\xbb\x4d'
 
-    async def read_data(self, cmd, n, params=None):
+    async def read_data(self, cmd, n, params=b''):
         """
         Read data from hwOS OSTC dive computer.
 
-        A command parameters can be set. Parameters are sent before data is
-        read.
-
-        The implementation allows to follow hwOS OSTC dive computer
-        protocol stricly. For example for `0x66` command
-
-        - get echo byte first
-        - then send the dive number
-
-        If above protocol is not followed, then transfer will occasionally
-        hang.
+        A command parameters are sent with the command code.
         """
         assert len(cmd) == 1
 
         dev = self._device
 
         # write command and read echo
-        await btzen.write(dev, cmd)
-        logger.debug('sent command: {}'.format(cmd))
-
-        if params:
-            await btzen.write(dev, params)
-            logger.debug('sent command parameters: {}'.format(params))
+        await btzen.write(dev, cmd + params)
+        if __debug__:
+            logger.debug('sent command: cmd={}, params={}'.format(cmd, params))
 
         # read echo, data, and 0x4d marker
         data = await btzen.read(dev, n + 2)
