@@ -16,7 +16,7 @@ MODS = [
 ]
 MODS_DEPS = [
     'lxml >= 2.3', 'dirty >= 1.0.2', 'python-dateutil >= 2.0',
-    'rpy2 >= 2.2.1', 'pyserial_py3k >= 2.6', 'distribute', 'setuptools-git',
+    'rpy2 >= 2.2.1', 'pyserial >= 2.6', 'setuptools-git',
     'cytoolz >= 0.9.0'
 ]
 
