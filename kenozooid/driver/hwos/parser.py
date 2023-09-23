@@ -342,15 +342,6 @@ def parse_profile_header(data):
 
     return ProfileHeader(size, rate, divs)
 
-def dive_profile_size(data):
-    """
-    Extract dive profile size from dive header raw data.
-    """
-    parsers = (identity, to_int, identity)
-    fmt = '<H7x3s242xH'
-    data = header_fields(parsers, fmt, data)
-    return data[0]
-
 def dive_headers_data(headers):
     """
     Divide all dive header raw data into collection of raw data for each

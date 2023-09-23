@@ -22,7 +22,7 @@ Raw data reader for hwOS OSTC dive computer.
 """
 
 import btzen
-from .parser import COMMANDS, dive_headers_data, dive_profile_size, to_int
+from .parser import COMMANDS, dive_headers_data, parse_header, to_int
 
 import logging
 
@@ -42,13 +42,19 @@ async def read_data(drv):
             data = [await drv.read_data(b, n) for b, n in COMMANDS]
             assert len(data) == 3
 
-            headers = data[2]
-            assert len(headers) == 65536, [len(v) for v in data]
+            header_data = data[2]
+            assert len(header_data) == 65536, [len(v) for v in data]
 
+            # header contains size of raw data of a dive profile, and needs
+            # to be parsed before reading raw data of a dive profile
+            headers = [parse_header(v) for v in dive_headers_data(header_data)]
             profiles = await dive_profiles(drv, headers)
             data.extend(profiles)
 
             return b''.join(data)
+        except Exception as ex:
+            logger.exception('Failed to fetch data: %s')
+            raise
         finally:
             try:
                 await drv.stop()
@@ -60,31 +66,32 @@ async def dive_profiles(drv, headers):
     Read raw data of all dive profiles.
 
     :param drv: hwOS OSTC dive computer driver.
-    :param headers: Dive headers raw data.
+    :param headers: List of dive headers (parsed data).
     """
-    headers = dive_headers_data(headers)
-    sizes = (dive_profile_size(v) for v in headers)
-    return [await dive_profile(drv, k, n) for k, n in enumerate(sizes)]
+    return [await dive_profile(drv, k, h) for k, h in enumerate(headers)]
 
-async def dive_profile(drv, k, n):
+async def dive_profile(drv, dive_no, header):
     """
     Read dive profile raw data of a single dive.
 
     :param drv: hwOS OSTC dive computer driver.
-    :param k: Dive number.
-    :param n: Size of dive profile data to be read.
+    :param dive_no: Dive number.
+    :param header: Dive header.
     """
+    size = header.size
+    logger.info('fetching dive no={}, datetime={}, size={}'.format(
+        dive_no, header.datetime, size
+    ))
     # dive profile data includes header data, so add 256
-    size = n + 256 - 3
-    dive_no = bytes([k])
-    data = await drv.read_data(b'\x66', size, params=dive_no)
+    dp_size = size + 256 - 3
+    data = await drv.read_data(b'\x66', dp_size, params=bytes([dive_no]))
 
     head = data[:256]
     profile = data[256:]
 
     assert head[:2] == b'\xfa\xfa', head[:2]
     assert head[-2:] == b'\xfb\xfb', head[-2:]
-    assert n == to_int(profile[:3])
+    assert size == to_int(profile[:3])
     assert profile[-2:] == b'\xfd\xfd', profile[-2:]
 
     return profile
