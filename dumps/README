@@ -40,6 +40,7 @@ mk:
 - ostc-dump-25.uddf
 - ostc-dump-37.uddf
 - ostc-dump-42.uddf
+- ostc-dump-77.uddf (plus ola from ostc-dump-76.uddf)
 
 ola:
 - ostc-dump-31.uddf
