@@ -147,76 +147,27 @@ def _save_dives(drv, time, data, fout):
     dump = ku.create_dump_data(dc_id=dc_id, datetime=time, data=data)
 
     p = kc.params(drv.__class__)
+    dives = list(kf.pipe(
+        drv.dives(bdata),
+        kd.sort_dives,
+        kd.uniq_dives,
+    ))
     if 'gas' in p['data']:
-        log.debug('gas data pipeline')
-        with kf.buffer_open(2) as (f_g, f_d):
-
-            # store gas and dives in two separate files,
-            # then merge the data into one UDDF file
-            save = kf.sink(partial(ku.save, fout=fout))
-            m = kf.concat(2, partial(cat_gd, equipment=eq, dump=dump), save)
-            kf.send(
-                kf.pipe(
-                    drv.dives(bdata),
-                    kd.sort_dives,
-                    kd.uniq_dives
-                ),
-                kf.split(
-                    extract_gases(uniq_gases(kf.buffer(f_g, m))),
-                    create_dives(kf.buffer(f_d, m), equipment=(dc_id,))
-                )
-            )
-
+        log.debug('extract gas mix')
+        # unique gas mix list
+        gas_mixes = {s.gas.id: s.gas for d in dives for s in d.profile if s.gas}
+        gas_mixes = [ku.create_gas(g) for g in gas_mixes.values()]
     else:
-        log.debug('simple data pipeline')
-        dives = kf.pipe(drv.dives(bdata),
-                kd.sort_dives,
-                kd.uniq_dives,
-                partial(ku.create_dives, equipment=(dc_id,)))
-        ku.save(ku.create_uddf(equipment=eq, dives=dives, dump=dump), fout)
+        gas_mixes = None
 
-#
-# fixme: put the functions/coroutines below into proper modules
-#
-@kf.coroutine
-def create_dives(tg, equipment=None):
-    while True:
-        dive = yield
-        n = ku.create_dive(dive, equipment=equipment)
-        tg.send(n)
-
-@kf.coroutine
-def extract_gases(tc):
-    while True:
-        dive = yield
-        for s in dive.profile:
-            if s.gas is not None:
-                tc.send(s.gas)
-
-@kf.coroutine
-def uniq_gases(tc):
-    gases = {}
-    while True:
-        gas = yield
-        # TODO: what about gases with the same id but different depth?
-        if gas.id not in gases:
-            gases[gas.id] = gas
-            n = ku.create_gas(gas)
-            tc.send(n)
-
-def cat_gd(fg, fd, equipment=None, dump=None):
-    xfg = xfd = None
-    fg.seek(0)
-    fd.seek(0)
-    if len(fg.read(1)) > 0:
-        xfg = ku.xml_file_copy(fg)
-    if len(fd.read(1)) > 0:
-        xfd = ku.xml_file_copy(fd)
-    fg.seek(0)
-    fd.seek(0)
-    return ku.create_uddf(equipment=equipment,
+    ku.save(
+        ku.create_uddf(
+            equipment=eq,
+            dives=ku.create_dives(dives, equipment=(dc_id,)),
             dump=dump,
-            gases=xfg,
-            dives=xfd)
+            gases=gas_mixes
+        ),
+        fout
+    )
 
 # vim: sw=4:et:ai
