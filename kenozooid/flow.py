@@ -149,8 +149,7 @@ def buffer_open(n):
     """
     Open ``n`` buffer files.
     """
-    files = []
-    files.extend(mkstemp() for i in range(n))
+    files = [mkstemp() for i in range(n)]
     fds = tuple(open(fd, 'w+') for fd, fn in files)
     yield fds
     for (_, fn), fd in zip(files, fds):
