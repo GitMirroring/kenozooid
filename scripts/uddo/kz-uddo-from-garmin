@@ -1,0 +1,81 @@
+#!/usr/bin/env python         
+
+import cytoolz.functoolz as ftz  # type: ignore
+import dataclasses as dtc
+import datetime
+import enum
+import fitparse  # type: ignore
+import glob
+import os.path
+import sys
+import typing as tp
+from pprint import pprint
+
+T = tp.TypeVar('T')
+Constr: tp.TypeAlias = tp.Callable[[tp.Any], T]
+identity = tp.cast(tp.Callable[[T], T], ftz.identity)
+
+@dtc.dataclass(frozen=True, order=True)
+class Dive:
+    number: int
+    date: datetime.date
+    time: datetime.time | None
+    depth: float
+    duration: datetime.timedelta
+
+class FieldType(enum.IntEnum):
+    DIVE_DEPTH = 3
+    DIVE_DURATION = 11
+    SPORT = 53
+    DIVE = 54
+    DIVE_START_TIME = 253
+
+def dive_start_time(fit: fitparse.FitFile) -> datetime.datetime:
+    msg = next(fit.get_messages('event'))
+    ts: datetime.datetime = first_value(msg, FieldType.DIVE_START_TIME)
+    return ts
+
+def dive_depth(msg: fitparse.DataMessage) -> float:
+    depth = first_value(msg, FieldType.DIVE_DEPTH, float)
+    return depth
+
+def dive_duration(msg: fitparse.DataMessage) -> datetime.timedelta:
+    duration = first_value(msg, FieldType.DIVE_DURATION, float)
+    return datetime.timedelta(seconds=duration)
+
+def first_value(msg: fitparse.DataMessage, field_type: FieldType, value_type: Constr[T]=identity) -> T:
+    values = (f.value for f in msg.fields if f.def_num == field_type)
+    result = next(values, None)
+    if result is None:
+        raise ValueError('Cannot find value for field: {}'.format(field_type))
+    return value_type(result)
+
+def parse_dive(fn: str) -> Dive | None:
+    dive = None
+    with fitparse.FitFile(fn) as fit:
+        fit_ds = next(fit.get_messages('dive_summary'), None)
+        if fit_ds is not None:
+            ts = dive_start_time(fit)
+            dive = Dive(
+                0,
+                ts.date(),
+                ts.time(),
+                dive_depth(fit_ds),
+                dive_duration(fit_ds),
+            )
+
+    return dive
+            
+
+base_dir = sys.argv[1]
+files = glob.glob(os.path.join(base_dir, '2022-06-*.fit'))
+dives = (dive for fn in files if (dive := parse_dive(fn)) is not None)
+for d in sorted(dives):
+    print(d)
+#   f = fitparse.FitFile(fn)
+#   import operator
+#   key = operator.attrgetter('name', 'mesg_type', 'type')
+#   pprint(sorted(set(key(m) for m in f.messages)))
+#   #pprint(f.messages)
+#   x = is_dive(f)
+#   print('aaa', x)

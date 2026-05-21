@@ -1,0 +1,128 @@
+#!/usr/bin/env hy
+
+(import argparse
+        datetime [timedelta]
+        functools [partial reduce]
+        logging
+        rdflib
+        rdflib.xsd_datetime [Duration]
+        tabulate [tabulate])
+
+(require hyrule [-> ->>])
+
+(setv logger (logging.getLogger "uddo"))
+(logging.basicConfig :level logging.INFO)
+
+(defn graph-uri [who name]
+  (rdflib.URIRef f"https://www.uddf.org/graph/diver/{who}/{name}/"))
+
+(setv parser (argparse.ArgumentParser))
+(parser.add-argument "project")
+
+(setv args (parser.parse_args))
+
+(setv g-uri (partial graph-uri "ArturWroblewski"))
+(setv uri-g-ontology (g-uri "ontology"))
+(setv uri-g-ds (g-uri "dive-site"))
+(setv uri-g-ds-ext (g-uri "dive-site/ext"))
+
+(setv data-files [[uri-g-ontology ["uddo/ontology/dive.ttl"]]
+                  [uri-g-ds ["uddo/data/dive-site.ttl" "dive-site.ttl"]]])
+
+(setv ds (reduce (fn [ds item]
+                   (reduce (fn [g fn]
+                             (setv fn f"{args.project}/{fn}")
+                             (logger.info f"loading {fn}")
+                             (g.parse f"{fn}"))
+                           (get item 1)
+                           (ds.graph (get item 0)))
+                   ds) ; return dataset as ds.graph, above returns graph
+                 data-files
+                 (rdflib.Dataset)))
+
+(defn title [t]
+  (print t)
+  (print (* "-" (len t))))
+
+(title "graphs in the dataset")
+(for [g (ds.graphs)]
+  (print g))
+(print)
+
+(setv query #[f[
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+select ?siteName
+where {{
+  graph <{uri-g-ds}> {{
+    ?site rdfs:label ?siteName .
+  }}
+}}
+]f])
+
+(title "site list")
+(print (->> (ds.query query)
+            (tabulate)))
+(print)
+
+(setv query #[f[
+prefix : <https://www.uddf.org/uddo/data/dive-site/>
+
+prefix dbo: <http://dbpedia.org/ontology/>
+prefix dbp: <http://dbpedia.org/property/>
+
+select distinct ?location ?locationName
+where {{
+  {{
+    select ?location
+    where {{
+      graph <{uri-g-ds}> {{
+        ?site dbo:location ?location .
+      }}
+    }}
+  }}
+  service <https://dbpedia.org/sparql> {{
+    ?location dbp:name ?locationName .
+    filter (lang(?locationName) = "en")
+  }}
+}}
+]f])
+
+(title "site list with location")
+(print (->> (ds.query query)
+            (tabulate)))
+(print)
+
+(setv query-ctor #[f[
+prefix : <https://www.uddf.org/uddo/data/dive-site/>
+
+prefix dbo: <http://dbpedia.org/ontology/>
+prefix dbp: <http://dbpedia.org/property/>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+construct {{
+  ?location rdfs:label ?locationName
+}}
+where {{
+  {{
+    select ?location
+    where {{
+      graph <{uri-g-ds}> {{
+        ?site dbo:location ?location .
+      }}
+    }}
+  }}
+  service <https://dbpedia.org/sparql> {{
+    ?location dbp:name ?locationName .
+    filter (lang(?locationName) = "en")
+  }}
+}}
+]f])
+
+(setv g (ds.graph uri-g-ds-ext))
+(+= g (ds.query query-ctor))
+(title "site ext graph data")
+(print "graph size:" (len (ds.graph uri-g-ds-ext)))
+(print)
+
+(. ds (graph uri-g-ds-ext) (serialize f"{args.project}/dive-site-ext.ttl"))

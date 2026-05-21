@@ -1,0 +1,259 @@
+#!/usr/bin/env hy
+
+(import argparse
+        datetime [timedelta]
+        functools [partial reduce]
+        logging
+        rdflib
+        rdflib.xsd_datetime [Duration]
+        tabulate [tabulate])
+
+(require hyrule [-> ->>])
+
+(setv logger (logging.getLogger "uddo"))
+(logging.basicConfig :level logging.INFO)
+
+(defn graph-uri [who name]
+  (rdflib.URIRef f"https://www.uddf.org/graph/diver/{who}/{name}/"))
+
+(setv parser (argparse.ArgumentParser))
+(parser.add-argument "project")
+
+(setv args (parser.parse_args))
+
+(setv g-uri (partial graph-uri "Artur_Wroblewski"))
+(setv uri-g-ontology (g-uri "ontology"))
+(setv uri-g-resource (g-uri "resource"))
+(setv uri-g-dive (g-uri "dive"))
+(setv uri-g-dive-me (g-uri "dive/manual"))
+(setv uri-g-dive-dc (g-uri "dive/dc"))
+
+(setv data-files [[uri-g-ontology ["uddo/ontology/dive.ttl"]]
+                  [uri-g-resource ["uddo/data/dive-site.ttl"
+                                   "uddo/data/diver.ttl"
+                                   "dive-site.ttl"
+                                   "dive-site-ext.ttl"
+                                   "diver.ttl"]]
+                  [uri-g-dive-me ["dive.ttl"]]
+                  [uri-g-dive-dc ["dc.ttl"]]])
+
+(setv ds (reduce (fn [ds item]
+                   (reduce (fn [g fn]
+                             (setv fn f"{args.project}/{fn}")
+                             (logger.info f"loading {fn}")
+                             (g.parse f"{fn}"))
+                           (get item 1)
+                           (ds.graph (get item 0)))
+                   ds) ; return dataset as ds.graph, above returns graph
+                 data-files
+                 (rdflib.Dataset)))
+
+(defn title [t]
+  (print t)
+  (print (* "-" (len t))))
+
+(title "graphs in the dataset")
+(for [g (ds.graphs)]
+  (print g))
+(print)
+
+(title "manual entry dives")
+(setv query #[f[
+prefix : <https://www.uddf.org/uddo/ontology/dive/>
+
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+select ?date ?order ?duration
+where {{
+  graph <{uri-g-dive-me}> {{
+    ?d1 :date ?date .
+    ?d1 :order ?order .
+    optional {{
+      ?d1 :duration ?duration
+    }}
+  }}
+}}
+order by ?date ?order
+]f])
+(print (->> (ds.query query)
+            (enumerate :start 1)
+            (map (fn [v] #((get v 0) #* (get v 1))))
+            (tabulate)))
+(print)
+
+(title "graph dive dc data")
+(print "graph size:" (len (ds.graph uri-g-dive-dc)))
+(setv query #[f[
+prefix : <https://www.uddf.org/uddo/ontology/dive/>
+
+select ?dive
+where {{
+  ?dive :date ?date .
+  ?dive :order ?order .
+  ?dive :time ?time .
+  ?dive :depth ?depth .
+  ?dive :duration ?duration .
+}}
+]f])
+(print "dives:" (len (. ds (graph uri-g-dive-dc)
+                        (query query))))
+
+(print)
+
+(setv query-ctor #[f[
+prefix : <https://www.uddf.org/uddo/ontology/dive/>
+
+prefix do-data: <https://www.uddf.org/uddo/ontology/dive-data/>
+prefix do-diver: <https://www.uddf.org/uddo/ontology/diver/>
+prefix do-site: <https://www.uddf.org/uddo/ontology/dive-site/>
+
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+construct {{
+  _:dive a :Dive .
+  _:dive :date ?date .
+  _:dive :order ?order .
+  _:dive :depth ?depth .
+  _:dive :duration ?duration .
+  _:dive :time ?time .
+  _:dive do-site:site ?site .
+  _:dive do-diver:buddy ?buddy .
+}}
+where {{
+  graph <{uri-g-dive-me}> {{
+    ?d1 :date ?date .
+    ?d1 :order ?order .
+    ?d1 do-site:site ?site .
+    optional {{
+      ?d1 do-diver:buddy ?buddy .
+    }}
+    optional {{
+      ?d1 :depth ?mDepth .
+      ?d1 :duration ?mDuration .
+    }}
+  }}
+  graph <{uri-g-dive-dc}> {{
+    optional {{
+      ?record do-data:recordedDive ?d2 .
+      ?d2 :date ?date .
+      ?d2 :order ?order .
+      ?d2 :time ?time .
+      ?d2 :depth ?cDepth .
+      ?d2 :duration ?cDuration .
+    }}
+  }}
+  bind(coalesce(?mDepth, ?cDepth) AS ?depth)
+  bind(coalesce(?mDuration, ?cDuration) AS ?duration)
+}}
+]f])
+
+(setv g (ds.graph uri-g-dive))
+(+= g (ds.query query-ctor))
+(title "dives graph data")
+(print "graph size:" (len (ds.graph uri-g-dive)))
+(print)
+
+(setv query #[f[
+prefix : <https://www.uddf.org/uddo/ontology/dive/>
+
+prefix do-diver: <https://www.uddf.org/uddo/ontology/diver/>
+prefix do-site: <https://www.uddf.org/uddo/ontology/dive-site/>
+
+PREFIX dbo: <http://dbpedia.org/ontology/>
+PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+prefix org: <http://www.w3.org/ns/org#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+prefix skos: <http://www.w3.org/2004/02/skos/core#>
+
+select ?date
+       ?time
+       ?order
+       (round(?diveDepth) as ?depth)
+       ?duration
+       (if(bound(?locationName), concat(?locationName, ", ", ?siteName), ?siteName) as ?site)
+       (group_concat(?buddyName; separator=", ") as ?buddy)
+where {{
+  graph <{uri-g-dive}> {{
+    ?dive a :Dive .
+    ?dive :date ?date .
+    ?dive :order ?order .
+    ?dive do-site:site ?site .
+    optional {{
+      ?dive do-diver:buddy ?buddy .
+    }}
+    optional {{
+      ?dive :depth ?diveDepth .
+      ?dive :duration ?duration .
+    }}
+    optional {{
+      ?dive :time ?time .
+    }}
+  }}
+  graph <{uri-g-resource}> {{
+    ?site rdfs:label ?siteName .
+    optional {{
+      ?site dbo:location ?location .
+      ?location rdfs:label ?locationName .
+    }}
+  }}
+  optional {{
+    graph <{uri-g-resource}> {{
+      ?buddyC foaf:givenName ?forename .
+      optional {{
+        ?buddyC foaf:familyName ?surname .
+      }}
+      optional {{
+        ?buddyC org:memberOf ?org .
+        ?org skos:altLabel ?orgName .
+      }}
+      bind(
+        if(
+          bound(?surname),
+          concat(?forename, " ", substr(?surname, 1, 1), "."),
+          ?forename
+        ) AS ?buddyNameIm
+      )
+      bind(if(bound(?orgName) && ?orgName != "PSAC", concat(?buddyNameIm, " (", ?orgName, ")"), ?buddyNameIm) as ?buddyName)
+    }}
+    filter(?buddy = ?buddyC)
+  }}
+}}
+group by ?date ?time ?order ?diveDepth ?duration ?siteName ?locationName
+order by ?date ?order ?surname
+]f])
+
+(defn to-minutes [value]
+  (-> value
+      rdflib.Literal.toPython
+      timedelta.total_seconds
+      (/ 60)
+      round))
+
+; convert duration to minutes
+(defn row-duration [row]
+  (setv duration (:duration row None))
+  (if duration
+    (| row {"duration" (to-minutes duration)})
+    row))
+
+(title "logbook")
+(setv header ["no"
+              "date"
+              "time"
+              "order"
+              "depth"
+              "duration"
+              "site"
+              "buddy"])
+
+(print (->> (ds.query query)
+            (map (fn [row] (row.asdict)))
+            (map row-duration)
+            ; assign artificial dive number for now
+            (enumerate :start 1)
+            (map (fn [row] (setv [k d] row) (| {"no" k} d)))
+            (map (fn [row] (lfor n header (.get row n))))
+            (tabulate :headers header)))
+
