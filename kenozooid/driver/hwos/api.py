@@ -99,9 +99,7 @@ class HWOSDataParser(object):
         """
         Download hwOS based dive computer raw data.
         """
-        loop = asyncio.get_event_loop()
-        task = read_data(self.driver)
-        data = loop.run_until_complete(task)
+        data = asyncio.run(read_data(self.driver))
         return data
 
     def version(self, data):

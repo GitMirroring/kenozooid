@@ -259,7 +259,7 @@ class DumpExtract(object):
 @inject(CLICommand, name='convert')
 class Convert(object):
     """
-    Command to store binary dive computer data into UDDF file.
+    Command to store binary dive computer data in UDDF file.
     """
     description = 'store binary dive computer data in UDDF file'
 
