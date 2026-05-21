@@ -1,0 +1,58 @@
+#!/bin/sh
+
+set -e
+
+mkdir "$1"
+pushd "$1"
+
+# uddo ontology files including data like existing dive sites and
+# organisations
+#git clone https://codeberg.org/wrobell/uddo.git
+cp -r ~/projects/uddo .
+
+# list of manually added dives
+cat > dive.ttl << END
+base <https://www.uddf.org/uddo/data/dive/>
+
+prefix do-dive: <https://www.uddf.org/uddo/ontology/dive/>
+prefix do-diver: <https://www.uddf.org/uddo/ontology/diver/>
+prefix do-site: <https://www.uddf.org/uddo/ontology/dive-site/>
+prefix dr-diver: <https://www.uddf.org/uddo/data/diver/>
+prefix dr-site: <https://www.uddf.org/uddo/data/dive-site/>
+
+prefix dbo: <http://dbpedia.org/ontology/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+END
+
+# list of manually added divers - owner and buddies
+cat > diver.ttl << END
+base <https://www.uddf.org/uddo/data/diver/>
+
+prefix do-diver: <https://www.uddf.org/uddo/ontology/diver/>
+
+prefix foaf: <http://xmlns.com/foaf/0.1/>
+
+END
+
+# list of manually added dive sites
+cat > dive-site.ttl << END
+base <https://www.uddf.org/uddo/data/dive-site/>
+
+prefix do-site: <https://www.uddf.org/uddo/ontology/dive-site/>
+
+prefix dbo: <http://dbpedia.org/ontology/>
+prefix xsd: <http://www.w3.org/2001/XMLSchema#>
+
+END
+
+# data downloaded from a dive computer
+touch dc.ttl
+
+# data downloaded from internet
+touch dive-site-ext.ttl
+
+# data downloaded from dive computers
+mkdir dc-data
+
+popd

@@ -1,0 +1,44 @@
+Prototype to manage dives, dive sites, buddies, and dive computer data
+with Universal Dive Data Ontology (UDDO)
+
+    https://gitlab.com/wrobell/uddo/
+
+There are diverse sets of data in diving
+
+- manually entered dive, dive site, and diver data
+- dive computer data
+- data downloaded from Internet
+
+The data can be managed with RDF dataset and RDF graphs.
+
+The prototype achieves the following goals
+
+1. Respect manual workflow used by an owner to enter, modify, and remove
+   the data. Manually entered data is read-only from the perspective of the
+   software system.
+2. Download dive computer data.
+3. Download additional, external dive site data from DBpedia.
+4. Link manually entered dive data with dive computer data.
+5. Link dive site data with DBpedia data (knowledge graph based on
+   data from Wikimedia projects).
+
+The prototype provides the tooling
+
+kz-create-project
+    create project directory structure to allow execution of the scripts
+    below
+kz-dc-download
+    download data from a dive computer, 
+kz-dive-logbook
+    generate diving logbook
+kz-dive-site-download
+    update dive site data with data from DBpedia
+
+Each script takes a project directory as a first argument.
+
+Files never modified by the scripts
+
+- dive.ttl
+- diver.ttl
+- dive-site.ttl
+
