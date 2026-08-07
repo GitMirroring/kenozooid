@@ -146,7 +146,7 @@ def parse_dives(data):
     # bytes, why?
     idx = cumsum((h.size - 3 for h in headers), 0)
     profiles = partition(data.profiles, *idx)
-    yield from (create_dive(h, p) for h, p in zip(headers, profiles))
+    yield from (create_dive(h, p) for h, p in zip(headers, profiles) if p)
 
 def parse_profile(header, data):
     """

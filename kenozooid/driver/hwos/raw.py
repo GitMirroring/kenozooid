@@ -68,7 +68,7 @@ async def dive_profiles(drv, headers):
     :param drv: hwOS OSTC dive computer driver.
     :param headers: List of dive headers (parsed data).
     """
-    return [await dive_profile(drv, k, h) for k, h in enumerate(headers)]
+    return [await dive_profile(drv, k, h) for k, h in enumerate(headers) if k < 216]
 
 async def dive_profile(drv, dive_no, header):
     """
