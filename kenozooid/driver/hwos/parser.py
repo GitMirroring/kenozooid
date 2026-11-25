@@ -158,7 +158,7 @@ def parse_profile(header, data):
     assert data[-2:] == b'\xfd\xfd', data[-2:]
 
     p_header = parse_profile_header(data)
-    assert p_header.size == header.size
+    assert p_header.size == header.size, (p_header.size, header.size)
     ext_parsers = create_extended_data_parsers(p_header)
 
     start = len(p_header.divs) * 3 + 5
@@ -479,5 +479,8 @@ def create_sample(header, profile_header, ext_parser, sample_no, data):
         alarm=alarm,
         gas=gas,
     )
+
+def _create_dive_bin(header_data, profile_data):
+    return create_dive(parse_header(header_data), profile_data)
 
 # vim: sw=4:et:ai
