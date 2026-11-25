@@ -35,7 +35,7 @@
                                    "dive-site-ext.ttl"
                                    "diver.ttl"]]
                   [uri-g-dive-me ["dive.ttl"]]
-                  [uri-g-dive-dc ["dc.ttl"]]])
+                  [uri-g-dive-dc ["dc-dive-data.ttl"]]])
 
 (setv ds (reduce (fn [ds item]
                    (reduce (fn [g fn]

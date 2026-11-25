@@ -1,0 +1,146 @@
+#!/usr/bin/env hy
+
+;; script to convert binary data from hwOS based, HeinrichsWeikamp OSTC
+;; dive computers to UDDO raw data
+
+(import argparse
+        base64
+        cytoolz.itertoolz :as itz
+        datetime [datetime UTC]
+        functools [partial]
+        hy.pyops [+]
+        itertools [accumulate chain pairwise starmap]
+        operator :as op
+        rdflib
+        sys)
+
+(import kenozooid.uddf :as ku)
+
+(require hyrule [-> ->>])
+
+(setv FIRMWARE-DESCRIPTOR-LEN 64)
+(setv HARDWARE-DESCRIPTOR-LEN 5)
+(setv HEADER-LEN 65536)
+
+(setv DO-RAW-DATA (rdflib.Namespace "https://www.uddf.org/uddo/ontology/raw-data/"))
+(setv RDF rdflib.RDF)
+(setv DCTERMS rdflib.DCTERMS)
+(setv XSD rdflib.XSD)
+
+(setv concatv chain)
+(setv concat chain.from-iterable)
+(setv to-int (partial int.from-bytes :byteorder "little" :signed False))
+(setv lit rdflib.Literal)
+
+(defn lit-bin [v]
+  (-> v
+    base64.b64encode
+    (lit :datatype XSD.base64Binary)))
+
+(defn s-triples [subject rest]
+  (gfor [p o] rest [subject p o]))
+
+(defn raw-data-triples [ts frm-desc hw-desc header-data profile-data]
+  (setv bn-dev-raw-data (rdflib.BNode))
+  (concatv
+    (s-triples bn-dev-raw-data [[RDF.type DO-RAW-DATA.DeviceRawData]
+                                [DCTERMS.created (lit ts)]])
+    (s-triples (rdflib.BNode) [[RDF.type DO-RAW-DATA.RawData]
+                               [DCTERMS.isPartOf bn-dev-raw-data]
+                               [DCTERMS.type DO-RAW-DATA.HardwareDescriptor]
+                               [DO-RAW-DATA.data (lit-bin hw-desc)]])
+    (s-triples (rdflib.BNode) [[RDF.type DO-RAW-DATA.RawData]
+                               [DCTERMS.isPartOf bn-dev-raw-data]
+                               [DCTERMS.type DO-RAW-DATA.FirmwareDescriptor]
+                               [DO-RAW-DATA.data (lit-bin frm-desc)]])
+    (concat (gfor [hd pd]
+                  (zip header-data profile-data)
+                  :setv [n1 n2] [(rdflib.BNode) (rdflib.BNode)]
+                  (concatv
+                    (s-triples n1 [[RDF.type DO-RAW-DATA.RawData]
+                                   [DCTERMS.isPartOf bn-dev-raw-data]
+                                   [DCTERMS.type DO-RAW-DATA.DiveHeader]
+                                   [DO-RAW-DATA.data (lit-bin hd)]])
+                    (s-triples n2 [[RDF.type DO-RAW-DATA.RawData]
+                                   [DCTERMS.isPartOf bn-dev-raw-data]
+                                   [DCTERMS.type DO-RAW-DATA.DiveProfile]
+                                   [DO-RAW-DATA.data (lit-bin pd)]])
+                    [[n1 DCTERMS.relation n2]])))))
+
+;; split hwos binary data into 4 chunks
+;;
+;; - bytes: firmware descriptor
+;; - bytes: hardware descriptor
+;; - array of bytes: header data per array item
+;; - array of bytes: dive profile data per array item
+(defn split-bin-data [data]
+  (setv h-start (+ FIRMWARE-DESCRIPTOR-LEN HARDWARE-DESCRIPTOR-LEN))
+  (setv h-end (+ h-start HEADER-LEN))
+
+  (setv frm-desc (cut data 0 FIRMWARE-DESCRIPTOR-LEN))
+  (assert (= (len frm-desc) FIRMWARE-DESCRIPTOR-LEN))
+
+  (setv hw-desc (cut data FIRMWARE-DESCRIPTOR-LEN h-start))
+  (assert (= (len hw-desc) HARDWARE-DESCRIPTOR-LEN))
+
+  (setv header-data
+        (->> (cut data h-start h-end)
+             (itz.partition 256)
+             (map bytes)
+             (map (fn [h] (assert (= (cut h 2) b"\xfa\xfa")) h))
+             (map (fn [h] (assert (= (cut h -2 None) b"\xfb\xfb")) h))
+             ;; skip unused headers via logbook profile version header field
+             (filter (fn [h] (!= (get h 8) 0xff)))
+             list))
+
+  ;; index for each dive profile
+  (setv idx
+        (->> header-data
+             (map (fn [h] (cut h 9 12)))
+             (map to-int)
+             ; note: hwos header size stated in header raw data
+             ; includes 3 more bytes, why?
+             (map (fn [s] (- s 3)))
+             ;; we will extract profile data starting at `h-end`
+             (accumulate :func + :initial h-end)
+             list))
+
+  (setv profile-data
+        (->> data
+             (partition idx)
+             (filter bool)
+             (map (fn [p] (assert (= (cut p -2 None) b"\xfd\xfd")) p))
+             list))
+  [frm-desc hw-desc header-data profile-data])
+
+(defn partition [idx data]
+  (->> (+ idx [None])
+       pairwise
+       (starmap slice)
+       (map (partial op.getitem data))))
+
+(setv parser (argparse.ArgumentParser))
+(parser.add-argument "file")
+(parser.add-argument "project")
+
+(setv args (parser.parse_args))
+
+(setv graph (rdflib.Graph))
+(graph.parse f"{args.project}/dc-raw-data.ttl")
+
+(with [f (open args.file)]
+  (setv dcd (next (ku.find f "//uddf:divecomputerdump")))
+  (setv ts (. dcd (find "{http://www.streit.cc/uddf/3.2/}datetime") text))
+  (setv ts (. (datetime.fromisoformat ts) (astimezone UTC)))
+
+  (setv dc (. dcd (find "{http://www.streit.cc/uddf/3.2/}dcdump") text))
+  (setv data (. (ku._dump_decode dc)))
+  (setv [frm-desc hw-desc header-data profile-data] (split-bin-data data))
+  (setv triples (raw-data-triples ts
+                                  frm-desc
+                                  hw-desc
+                                  header-data
+                                  profile-data))
+  (for [t triples] (graph.add t)))
+
+(graph.serialize f"{args.project}/dc-raw-data.ttl")

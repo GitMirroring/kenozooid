@@ -1,0 +1,107 @@
+#!/usr/bin/env hy
+
+(import argparse
+        datetime :as dt
+        itertools [islice chain groupby starmap]
+        functools [partial reduce]
+        logging
+        operator :as op
+        rdflib
+        rdflib.xsd_datetime [Duration]
+        kenozooid.driver.hwos [parser :as hwos-parser])
+
+(require hyrule [->>])
+
+(setv logger (logging.getLogger "uddo"))
+(logging.basicConfig :level logging.INFO)
+
+(setv DO-DIVE (rdflib.Namespace "https://www.uddf.org/uddo/ontology/dive/"))
+(setv DO-DATA (rdflib.Namespace "https://www.uddf.org/uddo/ontology/dive-data/"))
+
+(defn to-dive-triple [item]
+  (setv [k dive] item)
+  (setv bn-data-record (rdflib.BNode))
+  (setv bn-dive (rdflib.BNode))
+  [[bn-dive DO-DIVE.date (lit (dive.datetime.date))]
+   [bn-dive DO-DIVE.order (lit k)]
+   [bn-dive DO-DIVE.time (lit (dive.datetime.time))]
+   [bn-dive DO-DIVE.depth (lit dive.depth)]
+   [bn-dive DO-DIVE.duration (lit (Duration :seconds dive.duration))]
+   [bn-data-record DO-DATA.recordedDive bn-dive]])
+
+(setv concatv chain.from_iterable)
+(setv graph (rdflib.Graph))
+(setv lit rdflib.Literal)
+
+
+(setv parser (argparse.ArgumentParser))
+(parser.add-argument "project")
+
+(setv args (parser.parse_args))
+
+(defn graph-uri [who name]
+  (rdflib.URIRef f"https://www.uddf.org/graph/diver/{who}/{name}/"))
+
+(setv g-uri (partial graph-uri "Artur_Wroblewski"))
+(setv uri-g-dc-dive-data (g-uri "dc/dive-data"))
+(setv uri-g-dc-raw-data (g-uri "dc/raw-data"))
+
+(setv data-files [[uri-g-dc-dive-data ["dc-dive-data.ttl"]]
+                  [uri-g-dc-raw-data ["dc-raw-data.ttl"]]])
+
+(setv ds (reduce (fn [ds item]
+                   (reduce (fn [g fn]
+                             (setv fn f"{args.project}/{fn}")
+                             (logger.info f"loading {fn}")
+                             (g.parse f"{fn}"))
+                           (get item 1)
+                           (ds.graph (get item 0)))
+                   ds) ; return dataset as ds.graph, above returns graph
+                 data-files
+                 (rdflib.Dataset)))
+
+(defn title [t]
+  (print t)
+  (print (* "-" (len t))))
+
+(title "graphs in the dataset")
+(for [g (ds.graphs)]
+  (print g (len g)))
+(print)
+
+(setv QUERY-RAW-DATA #[f[
+prefix do-raw: <https://www.uddf.org/uddo/ontology/raw-data/>
+
+prefix dcterms: <http://purl.org/dc/terms/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+select ?headerData ?profileData
+where {{
+    graph <{uri-g-dc-raw-data}> {{
+      ?hRawData a do-raw:RawData ;
+        dcterms:type do-raw:DiveHeader ;
+        do-raw:data ?headerData ;
+        dcterms:isPartOf ?devRawData .
+      ?pRawData a do-raw:RawData ;
+        dcterms:type do-raw:DiveProfile ;
+        do-raw:data ?profileData ;
+        dcterms:isPartOf ?devRawData .
+      ?hRawData dcterms:relation ?pRawData .
+    }}
+}}
+]f])
+(setv rs (ds.query QUERY-RAW-DATA))
+(setv triples (->> rs
+                   (map (partial map rdflib.Literal.toPython))
+                   (starmap hwos-parser._create-dive-bin)
+                   (sorted :key (op.attrgetter "datetime"))
+                   (groupby :key (fn [d] (d.datetime.date)))
+                   (map (op.itemgetter 1))
+                   (map (fn [group] (enumerate group :start 1)))
+                   concatv
+                   (map to-dive-triple)
+                   concatv))
+
+(setv graph (ds.graph uri-g-dc-dive-data))
+(for [t triples] (graph.add t))
+(graph.serialize f"{args.project}/dc-dive-data.ttl")
